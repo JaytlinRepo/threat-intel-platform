@@ -16,6 +16,7 @@
 
 import type { AbuseIPDBIndicatorContext } from "@/lib/connectors/abuseipdb-types";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
+import { isInterestingDnsPivot } from "@/lib/dns-pivot-signal";
 import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
 import { bucketFromScore, bucketLabel } from "@/lib/scoring";
 import type { NormalizedClaim } from "@/lib/connectors/types";
@@ -407,11 +408,17 @@ function buildSeverityReframe(
   if (abuse) {
     const reporters = abuse.numDistinctUsers ?? abuse.totalReports;
     const countries = distinctCountries(abuse);
+    const window =
+      abuse.maxAgeInDays != null ? ` (${abuse.maxAgeInDays}d)` : "";
+    const metric =
+      abuse.numDistinctUsers != null
+        ? `${abuse.numDistinctUsers} distinct reporters${window}`
+        : `${abuse.totalReports} reports${window}`;
     if (reporters && reporters > 1) {
       targetingBreadth =
         countries > 1
-          ? `${reporters} reporters across ${countries} countries — reported broadly, not just by you`
-          : `${reporters} reporters`;
+          ? `${metric} across ${countries} countries — reported broadly, not just by you`
+          : metric;
     }
   }
 
@@ -517,15 +524,27 @@ function buildPivots(
 
   const passiveDns = findPassiveDns(claims);
   if (passiveDns.length > 0) {
-    const shown = passiveDns.slice(0, 4);
+    const ranked = [...passiveDns].sort((a, b) => {
+      const aPivot = isInterestingDnsPivot(a.value) ? 1 : 0;
+      const bPivot = isInterestingDnsPivot(b.value) ? 1 : 0;
+      return bPivot - aPivot;
+    });
+    const shown = ranked.slice(0, 4);
     const names = shown
-      .map((d) => (d.observedAt ? `${d.value} (${d.observedAt.slice(0, 10)})` : d.value))
+      .map((d) => {
+        const when = d.observedAt ? ` (${d.observedAt.slice(0, 10)})` : "";
+        const pivot = isInterestingDnsPivot(d.value) ? " — dynamic DNS pivot" : "";
+        return `${d.value}${when}${pivot}`;
+      })
       .join(", ");
-    const more = passiveDns.length > shown.length ? ` +${passiveDns.length - shown.length} more` : "";
+    const more = ranked.length > shown.length ? ` +${ranked.length - shown.length} more` : "";
+    const hasDnsPivot = shown.some((d) => isInterestingDnsPivot(d.value));
     pivots.push({
       kind: "passive_dns",
       title: `Pivot passive DNS: ${shown.map((d) => d.value).join(", ")}${more}`,
-      detail: `Domain(s) resolved to this host — ${names}. Check DNS logs for internal resolution and pivot the domain reputation.`,
+      detail: hasDnsPivot
+        ? `Dynamic-DNS / high-entropy hostname(s) resolved here — ${names}. Check DNS logs for internal resolution and reputation-check the domain before dismissing as noise.`
+        : `Domain(s) resolved to this host — ${names}. Check DNS logs for internal resolution and pivot the domain reputation.`,
     });
   }
 

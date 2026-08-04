@@ -165,7 +165,8 @@ function aggregateCategories(
 }
 
 function buildAbuseIPDBContext(
-  data: AbuseIPDBCheckData
+  data: AbuseIPDBCheckData,
+  maxAgeInDays: number
 ): import("./abuseipdb-types").AbuseIPDBIndicatorContext {
   const reports = (data.reports ?? []).slice(0, MAX_REPORT_CLAIMS).map((r) => ({
     reportedAt: new Date(r.reportedAt).toISOString(),
@@ -181,6 +182,7 @@ function buildAbuseIPDBContext(
     abuseConfidenceScore: data.abuseConfidenceScore ?? 0,
     totalReports: data.totalReports ?? 0,
     numDistinctUsers: data.numDistinctUsers,
+    maxAgeInDays,
     lastReportedAt: data.lastReportedAt
       ? new Date(data.lastReportedAt).toISOString()
       : undefined,
@@ -205,7 +207,7 @@ function claimsFromCheck(data: AbuseIPDBCheckData, maxAgeInDays: number): Normal
     ? new Date(data.lastReportedAt).toISOString()
     : new Date().toISOString();
   const assertedAt = new Date().toISOString();
-  const context = buildAbuseIPDBContext(data);
+  const context = buildAbuseIPDBContext(data, maxAgeInDays);
 
   const summaryParts = [
     `AbuseIPDB: ${score}% abuse confidence`,
@@ -275,7 +277,9 @@ function claimsFromCheck(data: AbuseIPDBCheckData, maxAgeInDays: number): Normal
   if (data.domain) networkParts.push(`PTR ${data.domain}`);
   if (data.hostnames?.length) networkParts.push(`hostnames: ${data.hostnames.join(", ")}`);
   if (data.numDistinctUsers != null) {
-    networkParts.push(`${data.numDistinctUsers} distinct reporter${data.numDistinctUsers === 1 ? "" : "s"}`);
+    networkParts.push(
+      `${data.numDistinctUsers} distinct reporter${data.numDistinctUsers === 1 ? "" : "s"} (${maxAgeInDays}d)`
+    );
   }
   if (data.isTor) networkParts.push("Tor exit");
   if (data.isWhitelisted) networkParts.push("whitelisted");

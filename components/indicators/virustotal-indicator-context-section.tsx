@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { EntityLink } from "@/components/shell/entity-overlay";
+import { isInterestingDnsPivot } from "@/lib/dns-pivot-signal";
 import type { VirusTotalIndicatorContext } from "@/lib/enrichment/virustotal-display";
 import { relativeTime } from "@/lib/utils";
 import { Globe2, Network } from "lucide-react";
@@ -57,6 +58,7 @@ export function VirusTotalIndicatorContextSection({
                   )}
                   <div className="mt-0.5 text-[11px] uppercase tracking-widest text-foreground/65">
                     {peer.type}
+                    {isInterestingDnsPivot(peer.value) && " · dynamic DNS pivot"}
                     {!peer.inInventory && " · not in inventory"}
                   </div>
                 </div>

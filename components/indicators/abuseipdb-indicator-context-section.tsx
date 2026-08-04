@@ -37,6 +37,10 @@ export function AbuseIPDBIndicatorContextSection({
         {context.totalReports > 0 && (
           <span className="text-[12px] text-foreground/60">
             {context.totalReports} report{context.totalReports === 1 ? "" : "s"}
+            {context.maxAgeInDays != null ? ` (${context.maxAgeInDays}d)` : ""}
+            {context.numDistinctUsers != null
+              ? ` · ${context.numDistinctUsers} distinct reporter${context.numDistinctUsers === 1 ? "" : "s"}`
+              : ""}
             {context.lastReportedAt ? ` · last ${relativeTime(context.lastReportedAt)}` : ""}
           </span>
         )}

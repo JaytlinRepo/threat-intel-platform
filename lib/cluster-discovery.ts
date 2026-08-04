@@ -8,6 +8,7 @@ import {
   groupByBridgeKey,
   hashStr,
 } from "./cluster-bridges";
+import { knownInfrastructure } from "./special-use-classification";
 import type { Evidence, Indicator, Source } from "./types";
 
 export type DiscoveryNovelty =
@@ -54,8 +55,12 @@ function hoursBetween(a: string, b: string): number {
 }
 
 function mitreOverlap(a: Indicator, b: Indicator): string[] {
-  const setB = new Set(b.mitreTechniques ?? []);
-  return (a.mitreTechniques ?? []).filter((t) => setB.has(t));
+  const setB = new Set(
+    (b.mitreTechniques ?? []).filter((t) => !WEAK_SIGNAL_IGNORED_MITRE.has(t.toUpperCase()))
+  );
+  return (a.mitreTechniques ?? []).filter(
+    (t) => !WEAK_SIGNAL_IGNORED_MITRE.has(t.toUpperCase()) && setB.has(t)
+  );
 }
 
 function sharedThreatGroups(a: Indicator, b: Indicator): boolean {
@@ -280,6 +285,76 @@ export function discoverCampaignChoreography(indicators: Indicator[]): Discovere
 // noise — it only counts once it corroborates into a larger component.
 const SUBSTANTIVE_SIGNAL_KINDS = new Set(["mitre_overlap", "shared_campaign", "tag_overlap"]);
 
+/**
+ * Tags that must not form weak-signal clusters. Includes:
+ * - Platform provenance stamped on every promote/ingest
+ * - Commodity AbuseIPDB / scanner categories that appear as collateral on
+ *   shared infra (resolvers, CDNs) and on real scanners alike
+ * - Generic noise / hosting labels
+ */
+export const WEAK_SIGNAL_IGNORED_TAGS = new Set([
+  "from-vendor-cache",
+  "lookup-promoted",
+  "corpus-hit",
+  "internet-noise",
+  "commercial",
+  "whitelisted",
+  "content-delivery-network",
+  "data-center-web-hosting-transit",
+  "port-scan",
+  "brute-force",
+  "web-app-attack",
+  "bad-web-bot",
+  "hacking",
+  "ssh",
+  "sql-injection",
+  "web-spam",
+  "email-spam",
+  "phishing",
+]);
+
+/**
+ * Commodity ATT&CK IDs stamped from AbuseIPDB / scanner category maps.
+ * Shared across unrelated internet-noise hosts; must not alone (or with
+ * ignored tags) glue Tor exits to public resolvers.
+ */
+export const WEAK_SIGNAL_IGNORED_MITRE = new Set([
+  "T1046",
+  "T1110",
+  "T1110.001",
+  "T1110.003",
+  "T1110.004",
+  "T1595",
+  "T1595.001",
+  "T1595.002",
+]);
+
+/** Tags that can substantiate a weak-signal link between indicators. */
+export function linkingTagsForWeakSignals(tags: string[]): string[] {
+  return tags.filter((tag) => !WEAK_SIGNAL_IGNORED_TAGS.has(tag.toLowerCase()));
+}
+
+/**
+ * Public resolvers / NTP / captive-portal hosts must not enter emergent
+ * weak-signal clusters — they share commodity abuse tags and batch timing
+ * with everything else but are not adversary infrastructure.
+ */
+export function isWeakSignalClusterIneligible(indicator: Indicator): boolean {
+  return knownInfrastructure(indicator.type, indicator.value) != null;
+}
+
+function earliestEvidenceObservedAt(
+  indicatorId: string,
+  evidence: Evidence[]
+): string | null {
+  let earliest: string | null = null;
+  for (const row of evidence) {
+    if (row.subjectKind !== "indicator" || row.subjectId !== indicatorId) continue;
+    if (!earliest || row.observedAt < earliest) earliest = row.observedAt;
+  }
+  return earliest;
+}
+
 const SIGNAL_PHRASE: Record<string, string> = {
   mitre_overlap: "shared ATT&CK techniques",
   shared_campaign: "a shared campaign",
@@ -299,8 +374,15 @@ interface WeakEdge {
 
 /** Score a candidate pair on weak, individually-unremarkable signals. Returns an
  *  edge when the pair clears the bar, else null. */
-function scoreWeakPair(a: Indicator, b: Indicator): Omit<WeakEdge, "a" | "b"> | null {
+function scoreWeakPair(
+  a: Indicator,
+  b: Indicator,
+  evidence: Evidence[]
+): Omit<WeakEdge, "a" | "b"> | null {
   if (sharedThreatGroups(a, b)) return null;
+  if (isWeakSignalClusterIneligible(a) || isWeakSignalClusterIneligible(b)) {
+    return null;
+  }
 
   const signals: DiscoverySignal[] = [];
   let score = 0;
@@ -310,16 +392,28 @@ function scoreWeakPair(a: Indicator, b: Indicator): Omit<WeakEdge, "a" | "b"> | 
     signals.push({ kind: "mitre_overlap", label: `Shared techniques: ${techniques.join(", ")}`, weight: 0.25 });
     score += 0.22;
   }
-  const spanH = hoursBetween(a.createdAt, b.createdAt);
-  if (spanH <= 96) {
-    signals.push({ kind: "temporal_proximity", label: `Observed ${Math.round(spanH)}h apart`, weight: 0.2 });
-    score += 0.18;
+  // Evidence observation time — not createdAt. Batch promote/ingest stamps the
+  // same createdAt on every IOC and must not look like coordinated activity.
+  const aObserved = earliestEvidenceObservedAt(a.id, evidence);
+  const bObserved = earliestEvidenceObservedAt(b.id, evidence);
+  if (aObserved && bObserved) {
+    const spanH = hoursBetween(aObserved, bObserved);
+    if (spanH <= 96) {
+      signals.push({
+        kind: "temporal_proximity",
+        label: `Observed ${Math.round(spanH)}h apart`,
+        weight: 0.2,
+      });
+      score += 0.18;
+    }
   }
   if (complementaryTypes(a, b)) {
     signals.push({ kind: "kill_chain_types", label: `Complementary types: ${a.type} + ${b.type}`, weight: 0.25 });
     score += 0.2;
   }
-  const tagOverlap = a.tags.filter((t) => b.tags.includes(t));
+  const tagOverlap = linkingTagsForWeakSignals(a.tags).filter((t) =>
+    linkingTagsForWeakSignals(b.tags).includes(t)
+  );
   if (tagOverlap.length > 0) {
     signals.push({ kind: "tag_overlap", label: `Shared tags: ${tagOverlap.join(", ")}`, weight: 0.15 });
     score += 0.12;
@@ -396,8 +490,12 @@ export function candidateWeakPairsByBucket(
   };
 
   indicators.forEach((indicator, index) => {
-    for (const tag of indicator.tags) addToBucket(`tag:${tag}`, index);
+    if (isWeakSignalClusterIneligible(indicator)) return;
+    for (const tag of linkingTagsForWeakSignals(indicator.tags)) {
+      addToBucket(`tag:${tag}`, index);
+    }
     for (const technique of indicator.mitreTechniques ?? []) {
+      if (WEAK_SIGNAL_IGNORED_MITRE.has(technique.toUpperCase())) continue;
       addToBucket(`mitre:${technique}`, index);
     }
     for (const campaignId of indicator.campaignIds) {
@@ -449,7 +547,7 @@ export function discoverCompositeWeakSignals(
   const edges: WeakEdge[] = [];
   for (const [a, b] of candidatePairs.values()) {
     if (directPairs.has(pairKey(a.id, b.id))) continue;
-    const scored = scoreWeakPair(a, b);
+    const scored = scoreWeakPair(a, b, evidence);
     if (scored) edges.push({ a: a.id, b: b.id, ...scored });
   }
   if (edges.length === 0) return [];

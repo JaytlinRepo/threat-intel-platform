@@ -5,6 +5,7 @@
 import type { IndicatorType } from "../types";
 import type { NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
+import { annotatePassiveDnsClaimSummary } from "../dns-pivot-signal";
 import { normalizeIndicatorValue } from "../indicator-normalize";
 import { resolveVtReputationSignal } from "../vt-reputation";
 
@@ -570,7 +571,9 @@ function passiveDnsClaims(
       indicatorType,
       indicatorValue,
       claimType: "passive_dns",
-      claimSummary: `VirusTotal resolution: ${host} ↔ ${ip}`,
+      claimSummary: annotatePassiveDnsClaimSummary(
+        `VirusTotal resolution: ${host} ↔ ${ip}`
+      ),
       sourceConfidence: 0.65,
       observedAt,
       assertedAt: observedAt,

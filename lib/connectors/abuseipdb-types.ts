@@ -38,6 +38,12 @@ export interface AbuseIPDBIndicatorContext {
   abuseConfidenceScore: number;
   totalReports: number;
   numDistinctUsers?: number;
+  /**
+   * AbuseIPDB /check `maxAgeInDays` window that produced totalReports /
+   * numDistinctUsers. Always label counts with this so 90d vs 365d never
+   * look like contradictory totals on the same page.
+   */
+  maxAgeInDays?: number;
   lastReportedAt?: string;
   countryCode?: string;
   countryName?: string;

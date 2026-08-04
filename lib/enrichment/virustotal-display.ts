@@ -87,7 +87,9 @@ export function virustotalContextFromEvidence(
       }
     }
     if (ev.claimType === "passive_dns") {
-      const match = ev.claimValue.match(/VirusTotal resolution:\s*(.+?)\s*↔\s*(.+)$/i);
+      const match = ev.claimValue.match(
+        /VirusTotal resolution(?:\s*\([^)]+\))?:\s*(.+?)\s*↔\s*(\S+)/i
+      );
       if (match) {
         const left = match[1].trim();
         const right = match[2].trim();

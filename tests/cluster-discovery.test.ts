@@ -166,4 +166,61 @@ describe("discoverCompositeWeakSignals — component merge + substantive anchor"
     expect(pairs.size).toBeLessThanOrEqual(maxPairsFromOneBucket);
     expect(pairs.size).toBe(maxPairsFromOneBucket);
   });
+
+  it("does not cluster a Tor exit with Google DNS from batch-promote tags and timing", () => {
+    const promotedAt = "2026-08-04T12:00:00.000Z";
+    const observedAt = "2026-08-04T11:55:00.000Z";
+    const tor = makeIndicator({
+      id: "ind_tor",
+      type: "ip",
+      value: "185.220.101.42",
+      createdAt: promotedAt,
+      activityClass: "scanning",
+      mitreTechniques: ["T1046", "T1110"],
+      tags: [
+        "from-vendor-cache",
+        "lookup-promoted",
+        "tor-exit",
+        "internet-noise",
+        "port-scan",
+        "brute-force",
+        "web-app-attack",
+        "bad-web-bot",
+      ],
+    });
+    const resolver = makeIndicator({
+      id: "ind_dns",
+      type: "ip",
+      value: "8.8.8.8",
+      createdAt: promotedAt,
+      activityClass: "unknown",
+      mitreTechniques: ["T1046", "T1110"],
+      tags: [
+        "from-vendor-cache",
+        "lookup-promoted",
+        "whitelisted",
+        "content-delivery-network",
+        "port-scan",
+        "brute-force",
+        "web-app-attack",
+        "bad-web-bot",
+      ],
+    });
+    const evidence = [
+      makeEvidence({
+        id: "ev_tor",
+        subjectId: tor.id,
+        observedAt,
+        assertedAt: promotedAt,
+      }),
+      makeEvidence({
+        id: "ev_dns",
+        subjectId: resolver.id,
+        observedAt,
+        assertedAt: promotedAt,
+      }),
+    ];
+    const out = discoverCompositeWeakSignals([tor, resolver], evidence, new Set());
+    expect(out).toHaveLength(0);
+  });
 });

@@ -1,5 +1,6 @@
 // Analyst-facing labels for verdict math — plain language, rounded numbers.
 
+import { isInterestingDnsPivot } from "./dns-pivot-signal";
 import type { ClaimType, Evidence, Source } from "./types";
 
 const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
@@ -73,6 +74,12 @@ export function describeEvidenceContribution(
   }
   if (contribution < 0) {
     return `${source.name}${via}: ${label} argues against malicious intent`;
+  }
+  if (
+    (ev.claimType === "passive_dns" || ev.claimType === "resolution") &&
+    isInterestingDnsPivot(ev.claimValue)
+  ) {
+    return `${source.name}${via}: ${label} — score-neutral pivot (investigate the hostname)`;
   }
   return `${source.name}${via}: ${label} — neutral context only`;
 }

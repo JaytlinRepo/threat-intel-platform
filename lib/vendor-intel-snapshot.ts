@@ -236,7 +236,14 @@ function abuseReputationFacts(ctx: AbuseIPDBIndicatorContext): {
   if (ctx.abuseConfidenceScore === 0 && ctx.totalReports === 0) {
     return { clean: true };
   }
-  const base = `${ctx.abuseConfidenceScore}% AbuseIPDB confidence from ${ctx.totalReports} report${ctx.totalReports === 1 ? "" : "s"}`;
+  const window =
+    ctx.maxAgeInDays != null ? ` (${ctx.maxAgeInDays}d)` : "";
+  const reportPhrase = `${ctx.totalReports} report${ctx.totalReports === 1 ? "" : "s"}${window}`;
+  const reporterPhrase =
+    ctx.numDistinctUsers != null
+      ? ` / ${ctx.numDistinctUsers} distinct reporter${ctx.numDistinctUsers === 1 ? "" : "s"}`
+      : "";
+  const base = `${ctx.abuseConfidenceScore}% AbuseIPDB confidence from ${reportPhrase}${reporterPhrase}`;
   return {
     clean: false,
     text: `${base}${abuseDispositionClause(ctx.activityProfile)}.`,

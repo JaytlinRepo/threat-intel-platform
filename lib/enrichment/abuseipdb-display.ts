@@ -22,6 +22,7 @@ function mergeContext(
     abuseConfidenceScore: patch.abuseConfidenceScore ?? base?.abuseConfidenceScore ?? 0,
     totalReports: patch.totalReports ?? base?.totalReports ?? 0,
     numDistinctUsers: patch.numDistinctUsers ?? base?.numDistinctUsers,
+    maxAgeInDays: patch.maxAgeInDays ?? base?.maxAgeInDays,
     lastReportedAt: patch.lastReportedAt ?? base?.lastReportedAt,
     countryCode: patch.countryCode ?? base?.countryCode,
     countryName: patch.countryName ?? base?.countryName,
@@ -35,6 +36,16 @@ function mergeContext(
     reports: patch.reports ?? base?.reports ?? [],
     activityProfile: patch.activityProfile ?? base?.activityProfile,
   };
+}
+
+/** Parse `(90d)` / `(365d)` window labels from claim summaries. */
+function parseMaxAgeInDays(summary: string): number | undefined {
+  const match = summary.match(/\((\d+)d\)/i);
+  return match ? Number(match[1]) : undefined;
+}
+
+function formatWindowSuffix(maxAgeInDays: number | undefined): string {
+  return maxAgeInDays != null ? ` (${maxAgeInDays}d)` : "";
 }
 
 /** Re-derive the activity profile when it wasn't carried in from hints. */
@@ -53,6 +64,7 @@ function parseReputationSummary(summary: string): Partial<AbuseIPDBIndicatorCont
   return {
     abuseConfidenceScore: scoreMatch ? Number(scoreMatch[1]) : undefined,
     totalReports: reportsMatch ? Number(reportsMatch[1]) : undefined,
+    maxAgeInDays: parseMaxAgeInDays(summary),
     countryCode: countryMatch?.[1],
   };
 }
@@ -89,6 +101,7 @@ function parseNetworkSummary(summary: string): Partial<AbuseIPDBIndicatorContext
     domain: domainMatch?.[1],
     hostnames: hostnamesMatch?.[1]?.split(",").map((h) => h.trim()).filter(Boolean),
     numDistinctUsers: reportersMatch ? Number(reportersMatch[1]) : undefined,
+    maxAgeInDays: parseMaxAgeInDays(body),
     categorySummary: categorySummary.length > 0 ? categorySummary : undefined,
   };
 }
@@ -182,7 +195,7 @@ export function abuseipdbMetadataSummary(context: AbuseIPDBIndicatorContext): st
   if (context.hostnames?.length) parts.push(`hostnames: ${context.hostnames.join(", ")}`);
   if (context.numDistinctUsers != null) {
     parts.push(
-      `${context.numDistinctUsers} distinct reporter${context.numDistinctUsers === 1 ? "" : "s"}`
+      `${context.numDistinctUsers} distinct reporter${context.numDistinctUsers === 1 ? "" : "s"}${formatWindowSuffix(context.maxAgeInDays)}`
     );
   }
   if (context.isTor) parts.push("Tor exit");
