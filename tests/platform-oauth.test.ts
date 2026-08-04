@@ -6,7 +6,7 @@ vi.mock("@/lib/lookup/oauth/service", () => ({
   loadClient: vi.fn(),
 }));
 
-const REQ = new Request("https://intellescope.io/api/platform/mcp");
+const REQ = new Request("https://intellescope.io/api/enterprise/mcp");
 
 describe("Platform OAuth discovery metadata", () => {
   it("advertises the path-based platform issuer and platform scope on the AS document", async () => {
@@ -32,7 +32,7 @@ describe("Platform OAuth discovery metadata", () => {
       "@/lib/platform/oauth/config"
     );
     const meta = buildPlatformProtectedResourceMetadata(REQ);
-    expect(meta.resource).toBe("https://intellescope.io/api/platform/mcp");
+    expect(meta.resource).toBe("https://intellescope.io/api/enterprise/mcp");
     expect(meta.authorization_servers).toEqual(["https://intellescope.io/platform"]);
     expect(meta.scopes_supported).toEqual(["platform"]);
   });
@@ -62,7 +62,7 @@ describe("Platform authorize request handling", () => {
     );
     expect(isAllowedPlatformMcpResource(null)).toBe(true);
     expect(
-      isAllowedPlatformMcpResource("https://intellescope.io/api/platform/mcp")
+      isAllowedPlatformMcpResource("https://intellescope.io/api/enterprise/mcp")
     ).toBe(true);
     // A Lookup resource target must not be accepted on the platform flow.
     expect(

@@ -151,7 +151,7 @@ async function actorForToken(token: string) {
   vi.mocked(authenticateApiRequest).mockResolvedValue(apiOk(tenantId, userId) as never);
   vi.mocked(getIdeTenantContext).mockResolvedValue(ideCtx(tenantId, userId) as never);
   const auth = await authenticatePlatformApiRequest(
-    new Request("http://localhost/api/platform/mcp", {
+    new Request("http://localhost/api/enterprise/mcp", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     })

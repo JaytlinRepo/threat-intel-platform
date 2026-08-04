@@ -61,7 +61,7 @@ describe("Platform MCP authorization gate", () => {
       "@/lib/platform/mcp/auth"
     );
     const result = await authenticatePlatformApiRequest(
-      new Request("http://localhost/api/platform/mcp", { method: "POST" })
+      new Request("http://localhost/api/enterprise/mcp", { method: "POST" })
     );
     expect(result.kind).toBe("response");
     if (result.kind !== "response") return;
@@ -73,14 +73,14 @@ describe("Platform MCP authorization gate", () => {
       "@/lib/platform/mcp/auth"
     );
     const result = await authenticatePlatformApiRequest(
-      new Request("http://localhost/api/platform/mcp", { method: "POST" })
+      new Request("http://localhost/api/enterprise/mcp", { method: "POST" })
     );
     expect(result.kind).toBe("response");
     if (result.kind !== "response") return;
     const challenge = result.response.headers.get("WWW-Authenticate") ?? "";
     expect(challenge).toContain("Bearer");
     expect(challenge).toContain(
-      'resource_metadata="http://localhost/.well-known/oauth-protected-resource/api/platform/mcp"'
+      'resource_metadata="http://localhost/.well-known/oauth-protected-resource/api/enterprise/mcp"'
     );
   });
 
@@ -98,7 +98,7 @@ describe("Platform MCP authorization gate", () => {
       "@/lib/platform/mcp/auth"
     );
     const result = await authenticatePlatformApiRequest(
-      new Request("http://localhost/api/platform/mcp", {
+      new Request("http://localhost/api/enterprise/mcp", {
         method: "POST",
         headers: { Authorization: "Bearer pk_live_test" },
       })
@@ -120,7 +120,7 @@ describe("Platform MCP authorization gate", () => {
       "@/lib/platform/mcp/auth"
     );
     const result = await authenticatePlatformApiRequest(
-      new Request("http://localhost/api/platform/mcp", {
+      new Request("http://localhost/api/enterprise/mcp", {
         method: "POST",
         headers: { Authorization: "Bearer pk_live_test" },
       })
@@ -144,7 +144,7 @@ describe("Platform MCP authorization gate", () => {
       "@/lib/platform/mcp/auth"
     );
     const result = await authenticatePlatformApiRequest(
-      new Request("http://localhost/api/platform/mcp", {
+      new Request("http://localhost/api/enterprise/mcp", {
         method: "POST",
         headers: { Authorization: "Bearer pk_live_test" },
       })
@@ -166,7 +166,7 @@ describe("Platform MCP authorization gate", () => {
       "@/lib/platform/mcp/auth"
     );
     const result = await authenticatePlatformApiRequest(
-      new Request("http://localhost/api/platform/mcp", {
+      new Request("http://localhost/api/enterprise/mcp", {
         method: "POST",
         headers: { Authorization: "Bearer pk_live_test" },
       })

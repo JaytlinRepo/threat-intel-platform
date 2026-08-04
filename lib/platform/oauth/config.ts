@@ -33,7 +33,7 @@ import {
 export const PLATFORM_OAUTH_SCOPE = "platform";
 
 /** MCP resource endpoint (the protected resource this AS guards). */
-export const PLATFORM_MCP_RESOURCE_PATH = "/api/platform/mcp";
+export const PLATFORM_MCP_RESOURCE_PATH = "/api/enterprise/mcp";
 
 /** Consent surface — enterprise-gated, an app route so it inherits app login. */
 export const PLATFORM_OAUTH_AUTHORIZE_PATH = "/platform/oauth/authorize";
@@ -47,7 +47,7 @@ export const PLATFORM_OAUTH_ISSUER_PATH = "/platform";
 
 /** RFC 9728 protected-resource metadata document for the platform resource. */
 export const PLATFORM_OAUTH_PROTECTED_RESOURCE_METADATA_PATH =
-  "/.well-known/oauth-protected-resource/api/platform/mcp";
+  "/.well-known/oauth-protected-resource/api/enterprise/mcp";
 /** RFC 8414 authorization-server metadata document for the platform issuer. */
 export const PLATFORM_OAUTH_AUTHORIZATION_SERVER_METADATA_PATH =
   "/.well-known/oauth-authorization-server/platform";
