@@ -12,12 +12,9 @@ import {
   computeVerdict,
   type VerdictOptions,
 } from "@/lib/scoring";
+import { freshScoringClock } from "@/lib/scoring-fresh-clock";
 import type { Bucket, Evidence, Indicator, Source, Verdict } from "@/lib/types";
-import {
-  hasTenantThreatSignal,
-  hasVendorBenignSignal,
-  tenantVendorThreatConflict,
-} from "@/lib/scoring-signals";
+import { hasTenantThreatSignal } from "@/lib/scoring-signals";
 
 export function isMassScannerWithoutInternalObservation(indicator: Indicator): boolean {
   return Boolean(indicator.isMassScanner && !indicator.internalObservation);
@@ -52,17 +49,34 @@ export function computeIndicatorVerdict(
   evidence: Evidence[],
   sources: Record<string, Source>,
   enrichment?: EnrichmentResult | null,
-  now: Date = new Date(),
+  /**
+   * Scoring as-of. Omit to pick the Lookup-aligned clock automatically:
+   * - external (vendor-only): evidence-derived fresh clock — same operating
+   *   point as Lookup's enrichmentReferenceTime, so inventory and Lookup agree
+   *   on the same claim bag without wall-clock age decay.
+   * - full (tenant threat signal present): fresh clock floored at wall-now so
+   *   live internal telemetry still ages.
+   * Pass an explicit Date only for historical replay / deterministic tests.
+   */
+  now?: Date,
   cveSignal?: IndicatorCveSignal | null
 ): Verdict {
   const merged = mergeEnrichmentForScoring(indicator, evidence, enrichment);
+  const scope = hasTenantThreatSignal(merged.indicator, merged.evidence, sources)
+    ? "full"
+    : "external";
   const options: VerdictOptions = {
     ...(cveSignal?.scoreBonus ? { cveScoreBonus: cveSignal.scoreBonus } : {}),
-    scoringScope: hasTenantThreatSignal(merged.indicator, merged.evidence, sources)
-      ? "full"
-      : "external",
+    scoringScope: scope,
   };
-  return computeVerdict(merged.indicator, merged.evidence, sources, now, options);
+  const asOf =
+    now ??
+    (scope === "external"
+      ? freshScoringClock(merged.evidence)
+      : freshScoringClock(merged.evidence, new Date()));
+  // Shadow comparison runs inside assembleVerdict (via computeVerdict) on the
+  // already-selected scoringEvidence — do not re-select here.
+  return computeVerdict(merged.indicator, merged.evidence, sources, asOf, options);
 }
 
 export interface VerdictPresentation {

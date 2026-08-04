@@ -235,7 +235,7 @@ function scoreIndicator(snapshot: TenantCoreSnapshot, indicator: Indicator) {
     evidence,
     sourceMap(snapshot.sources),
     undefined,
-    new Date(),
+    undefined,
     cveSignal
   );
   const presentation = verdictPresentation(indicator, verdict, evidence);

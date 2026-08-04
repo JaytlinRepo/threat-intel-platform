@@ -92,7 +92,9 @@ export function useLiveDashboardQueue(input: {
             evidence,
             tenantAssets,
           });
-          const verdict = computeIndicatorVerdict(i, ev, sources, null, new Date(), cveSignal);
+          // Omit wall-clock `now` — vendor-only inventory uses the same
+          // evidence-derived fresh clock as Lookup (see computeIndicatorVerdict).
+          const verdict = computeIndicatorVerdict(i, ev, sources, null, undefined, cveSignal);
           const irMatches = computeIRMatches(i, irs, groups, cveContext);
           const hubRollup = hubView
             ? rollupPartnerObservations(i, workspaceObservations, participantWorkspaces, {

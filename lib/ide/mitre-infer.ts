@@ -61,6 +61,22 @@ export function inferActivityFromEnrichment(
     )
   );
 
+  // Tor exits accumulate phishing/spam AbuseIPDB categories as collateral.
+  // Prefer scanning / credential language over phishing_infrastructure so
+  // promoted inventory (and Lookup) don't silently fail PIR rules written
+  // against activity_class_in:scanning.
+  if (/\btor[\s-]?exit\b|present in tor project exit list/i.test(haystack)) {
+    if (/brute|credential/i.test(haystack)) return "credential_harvesting";
+    if (
+      /port.?scan|\bscanner\b|\bscanning\b|web.?app.?attack|bad web bot|hacking/i.test(
+        haystack
+      )
+    ) {
+      return "scanning";
+    }
+    return "scanning";
+  }
+
   for (const hint of TAG_ACTIVITY_HINTS) {
     if (hint.pattern.test(haystack)) return hint.activity;
   }

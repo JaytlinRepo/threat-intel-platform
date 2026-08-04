@@ -61,6 +61,34 @@ describe("freshScoringClock", () => {
     expect(freshScoringClock(ev, floor).getTime()).toBe(floor.getTime() + FRESH_CLOCK_BUFFER_MS);
   });
 
+  it("anchors on verdict-bearing claims, not a later contextual resolution", () => {
+    const reputationAt = "2026-07-03T18:00:00.000Z";
+    const laterResolutionAt = "2026-08-01T12:00:00.000Z";
+    const ev = [
+      makeEvidence({
+        id: "e_rep",
+        subjectId: "ip_ctx",
+        sourceId: "src_abuseipdb",
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        observedAt: reputationAt,
+        assertedAt: reputationAt,
+      }),
+      makeEvidence({
+        id: "e_dns",
+        subjectId: "ip_ctx",
+        sourceId: "src_abuseipdb",
+        claimType: "passive_dns",
+        signal: "neutral",
+        observedAt: laterResolutionAt,
+        assertedAt: laterResolutionAt,
+      }),
+    ];
+    expect(freshScoringClock(ev).getTime()).toBe(
+      new Date(reputationAt).getTime() + FRESH_CLOCK_BUFFER_MS
+    );
+  });
+
   it("regression: a pre-sampled clock silently drops the strong row; the fresh clock keeps it", () => {
     const ind = ip("ip_d");
     const ev = [strongRow(ind.id)];

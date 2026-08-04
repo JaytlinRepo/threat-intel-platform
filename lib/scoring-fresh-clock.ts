@@ -23,7 +23,7 @@
  */
 
 import { selectActiveEvidence } from "./scoring";
-import type { Evidence } from "./types";
+import type { ClaimType, Evidence } from "./types";
 
 /** +1s past the newest assertion: strictly after every row (age≈0), matching the
  *  operating point live enrichment scores at (a `new Date()` sampled just after the
@@ -31,18 +31,51 @@ import type { Evidence } from "./types";
 export const FRESH_CLOCK_BUFFER_MS = 1000;
 
 /**
+ * Contextual claim types carry their own historical observation cadence (a
+ * passive-DNS last-seen, a WHOIS record date, etc.) rather than the enrichment
+ * pull time. They must NOT anchor the scoring as-of: a resolution observed a
+ * month after the reputation pull would otherwise push as-of forward and
+ * age-decay the (fresh) AV verdict. Shared by Lookup and Platform so both
+ * surfaces score the same claim bag the same way.
+ */
+export const CONTEXTUAL_CLAIM_TYPES_FOR_AS_OF: ReadonlySet<ClaimType> = new Set([
+  "resolution",
+  "passive_dns",
+  "whois_record",
+  "tls_observation",
+  "network_telemetry",
+]);
+
+/** Max `assertedAt` across verdict-bearing claims; falls back to all claims. */
+export function maxVerdictBearingAssertedAtMs(
+  claims: ReadonlyArray<{ claimType: string; assertedAt: string }>
+): number {
+  const anchors: number[] = [];
+  const all: number[] = [];
+  for (const claim of claims) {
+    const t = new Date(claim.assertedAt).getTime();
+    if (!Number.isFinite(t)) continue;
+    all.push(t);
+    if (!CONTEXTUAL_CLAIM_TYPES_FOR_AS_OF.has(claim.claimType as ClaimType)) {
+      anchors.push(t);
+    }
+  }
+  const pool = anchors.length > 0 ? anchors : all;
+  if (pool.length === 0) return Number.NEGATIVE_INFINITY;
+  return Math.max(...pool);
+}
+
+/**
  * The clock at which freshly-enriched evidence should be scored: strictly after
- * the newest `assertedAt`, so no active row is dropped as future-dated.
+ * the newest *verdict-bearing* `assertedAt`, so no active row is dropped as
+ * future-dated and contextual rows cannot age the AV/reputation bag.
  *
  * @param evidence  the rows about to be scored (post-enrichment).
  * @param floor     optional lower bound (e.g. `new Date()` for live scoring). When
  *                  omitted the clock is purely evidence-derived and deterministic.
  */
 export function freshScoringClock(evidence: Evidence[], floor?: Date): Date {
-  const latestAssertedMs = evidence.reduce((max, ev) => {
-    const t = new Date(ev.assertedAt).getTime();
-    return Number.isFinite(t) && t > max ? t : max;
-  }, Number.NEGATIVE_INFINITY);
+  const latestAssertedMs = maxVerdictBearingAssertedAtMs(evidence);
   const base = Math.max(
     Number.isFinite(latestAssertedMs) ? latestAssertedMs : 0,
     floor?.getTime() ?? Number.NEGATIVE_INFINITY

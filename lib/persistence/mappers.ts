@@ -164,6 +164,8 @@ export function indicatorUpdateData(
   const canonical = canonicalizeIndicator(indicator);
   const data = {
     state: canonical.state,
+    sensitivity: canonical.sensitivity,
+    activityClass: canonical.activityClass,
     tags: canonical.tags,
     description: canonical.description ?? null,
     threatGroupIds: canonical.threatGroupIds,
