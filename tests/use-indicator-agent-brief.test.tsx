@@ -284,10 +284,14 @@ describe("useIndicatorAgentBrief thinking", () => {
       })
     );
 
+    // Flush the quiet cache-probe microtasks, then synthesis beginThinking.
     await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
       await vi.advanceTimersByTimeAsync(1);
     });
     expect(result.current.thinkingActive).toBe(true);
+    expect(result.current.thinkingTarget).not.toMatch(/Checking whether we already wrote/i);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS + 3_000);

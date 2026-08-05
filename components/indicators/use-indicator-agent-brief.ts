@@ -17,9 +17,10 @@ import {
   appendBriefBeat,
   applyBriefCacheEntry,
   BRIEF_BEAT_INTERVAL_MS,
-  BRIEF_CACHE_PROBE_BEATS,
+  BRIEF_CACHE_PROBE_TIMEOUT_MS,
   BRIEF_HOLDING_AFTER_BEATS_MS,
   INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS,
+  raceWithTimeout,
   scheduleBriefSynthesisWithSoftTimeout,
   waitMs,
 } from "@/components/indicators/indicator-brief-hook-helpers";
@@ -63,7 +64,7 @@ export function useIndicatorAgentBrief(input: {
   const [suggestedSteps, setSuggestedSteps] = useState<IndicatorSuggestedStep[]>([]);
   const [source, setSource] = useState<IndicatorBriefSource>("deterministic");
   const [stepsSource, setStepsSource] = useState<IndicatorBriefSource>("deterministic");
-  const [synthesisLoading, setSynthesisLoading] = useState(() => Boolean(intelProfile));
+  const [synthesisLoading, setSynthesisLoading] = useState(false);
   const [thinkingTarget, setThinkingTarget] = useState("");
   const [thinkingActive, setThinkingActive] = useState(false);
   const [thinkingDurationMs, setThinkingDurationMs] = useState(0);
@@ -176,6 +177,7 @@ export function useIndicatorAgentBrief(input: {
       setThinkingActive(false);
       setSynthesisLoading(false);
       setShowThinking(false);
+      setThinkingTarget("");
     };
 
     const ensureMinThinkingVisible = async () => {
@@ -298,10 +300,14 @@ export function useIndicatorAgentBrief(input: {
       }
     };
 
-    beginThinking(BRIEF_CACHE_PROBE_BEATS);
-
+    // Probe cache quietly — do not put "Checking whether we already wrote…"
+    // into the Assessment slot (typewriter mid-word looked like broken prose).
     void (async () => {
-      const { configured: azureConfigured } = await getIndicatorBriefAzureStatusAction();
+      const { configured: azureConfigured } = await raceWithTimeout(
+        getIndicatorBriefAzureStatusAction(),
+        BRIEF_CACHE_PROBE_TIMEOUT_MS,
+        { configured: azureConfiguredRef.current }
+      );
       if (cancelled || isStale()) return;
       azureConfiguredRef.current = azureConfigured;
 
@@ -318,7 +324,11 @@ export function useIndicatorAgentBrief(input: {
 
       if (isPersistenceEnabledClient()) {
         try {
-          const serverCached = await getPersistedIndicatorBriefAction(indicatorId);
+          const serverCached = await raceWithTimeout(
+            getPersistedIndicatorBriefAction(indicatorId),
+            BRIEF_CACHE_PROBE_TIMEOUT_MS,
+            null
+          );
           if (cancelled || isStale()) return;
           if (serverCached) {
             setStoredIndicatorBrief(tenantId, indicatorId, serverCached);

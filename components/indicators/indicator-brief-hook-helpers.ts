@@ -9,22 +9,22 @@ import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
 export const BRIEF_BEAT_INTERVAL_MS = 2800;
 export const BRIEF_HOLDING_AFTER_BEATS_MS = 3200;
 
+/** Cap how long we block Assessment on Azure-status / Postgres brief cache probes. */
+export const BRIEF_CACHE_PROBE_TIMEOUT_MS = 4_000;
+
 /** Stop waiting for vendor enrichment and write the brief anyway. */
 export const INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS = 15_000;
 
 /**
- * Interim deadline before showing a deterministic brief while Azure synthesis
- * continues. This is a **soft** client deadline only — never race or cancel the
- * server action against it.
- *
- * Observed local synthesis (3 parallel LLM calls) can exceed this (~47s).
- * Callers must use `scheduleBriefSynthesisWithSoftTimeout` so a late Azure
- * response upgrades the UI instead of being discarded.
+ * Soft client deadline before showing a deterministic brief while Azure
+ * synthesis continues. Keep this short — Assessment must not sit on a
+ * typewriter probe line for a minute. Late Azure still upgrades via
+ * `scheduleBriefSynthesisWithSoftTimeout`.
  *
  * Regression contract: tests/indicator-brief-hook-helpers.test.ts,
- * tests/ide-brief-guardrails.test.ts
+ * tests/ide-brief-guardrails.test.ts, tests/use-indicator-agent-brief.test.tsx
  */
-export const INDICATOR_BRIEF_GENERATION_TIMEOUT_MS = 90_000;
+export const INDICATOR_BRIEF_GENERATION_TIMEOUT_MS = 12_000;
 
 export type BriefSynthesisSource = "azure" | "deterministic";
 
@@ -131,6 +131,24 @@ export function waitMs(ms: number): Promise<void> {
   if (ms <= 0) return Promise.resolve();
   return new Promise((resolve) => {
     window.setTimeout(resolve, ms);
+  });
+}
+
+/** Resolve `promise` or `fallback` when `timeoutMs` elapses — never leave Assessment hung on a probe. */
+export function raceWithTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  fallback: T
+): Promise<T> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value: T) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    void promise.then(finish, () => finish(fallback));
+    void waitMs(timeoutMs).then(() => finish(fallback));
   });
 }
 

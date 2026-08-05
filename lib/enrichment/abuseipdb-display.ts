@@ -48,6 +48,32 @@ function formatWindowSuffix(maxAgeInDays: number | undefined): string {
   return maxAgeInDays != null ? ` (${maxAgeInDays}d)` : "";
 }
 
+/**
+ * Persistently stored network claims may predate window labels. When a sibling
+ * reputation claim (or this string) carries `(90d)` / `(365d)`, stamp the same
+ * window onto unlabeled "distinct reporters" so the Intel tab doesn't look
+ * self-contradictory.
+ */
+export function withAbuseipdbWindowLabels(
+  claimValue: string,
+  siblingClaimValues: string[] = []
+): string {
+  if (!/\bdistinct reporters?\b/i.test(claimValue)) return claimValue;
+  if (/\bdistinct reporters?\s*\(\d+d\)/i.test(claimValue)) return claimValue;
+
+  const windowMatch =
+    claimValue.match(/\((\d+)d\)/i) ??
+    siblingClaimValues.map((v) => v.match(/\((\d+)d\)/i)).find(Boolean) ??
+    null;
+  const days = windowMatch?.[1];
+  if (!days) return claimValue;
+
+  return claimValue.replace(
+    /(\d+\s+distinct reporters?)(?!\s*\(\d+d\))/i,
+    `$1 (${days}d)`
+  );
+}
+
 /** Re-derive the activity profile when it wasn't carried in from hints. */
 function withDerivedActivityProfile(
   context: AbuseIPDBIndicatorContext

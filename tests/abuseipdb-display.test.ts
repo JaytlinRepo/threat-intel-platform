@@ -121,3 +121,16 @@ describe("abuseipdbContextFromEvidence", () => {
     expect(ctx?.reports[0].comment).toContain("SSH attempts");
   });
 });
+
+describe("withAbuseipdbWindowLabels", () => {
+  it("stamps the reputation window onto unlabeled distinct reporters", async () => {
+    const { withAbuseipdbWindowLabels } = await import("@/lib/enrichment/abuseipdb-display");
+    const network =
+      "AbuseIPDB network: Germany · 67 distinct reporters · Tor exit";
+    const labeled = withAbuseipdbWindowLabels(network, [
+      "AbuseIPDB: 100% abuse confidence · 122 reports (90d)",
+    ]);
+    expect(labeled).toContain("67 distinct reporters (90d)");
+    expect(withAbuseipdbWindowLabels(labeled, [])).toBe(labeled);
+  });
+});

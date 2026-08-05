@@ -52,6 +52,7 @@ export function IndicatorIntelSynthesis({
               durationMs={thinkingDurationMs}
               defaultExpanded
               inline
+              tone="operational"
             />
           </div>
         </section>

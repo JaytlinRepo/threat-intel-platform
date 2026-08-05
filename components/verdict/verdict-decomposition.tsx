@@ -14,6 +14,7 @@
 import { useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import type { Evidence, Source, Verdict } from "@/lib/types";
+import { withAbuseipdbWindowLabels } from "@/lib/enrichment/abuseipdb-display";
 import { SourcePill } from "@/components/design-system";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ChevronDown } from "lucide-react";
@@ -68,6 +69,7 @@ function Layer1PerEvidence({
     (a, b) => Math.abs(b.contribution) - Math.abs(a.contribution)
   );
   const maxAbs = Math.max(...factors.map((f) => Math.abs(f.contribution)), 1);
+  const siblingClaimValues = evidence.map((row) => row.claimValue);
 
   return (
     <Section
@@ -206,10 +208,9 @@ function Layer1PerEvidence({
                 // reads as a used component with real content, not a blank
                 // "neutral context only". The signed number + bar carry direction.
                 <div className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-foreground/50">
-                  {ev.claimValue}
+                  {withAbuseipdbWindowLabels(ev.claimValue, siblingClaimValues)}
                 </div>
-              )}
-            </li>
+              )}            </li>
           );
         })}
         {factors.length === 0 && (
