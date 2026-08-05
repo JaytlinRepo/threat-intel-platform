@@ -129,7 +129,11 @@ export async function syncPlatformFeeds(trackedCveIds: string[] = []): Promise<P
     kevLastSyncAt = Date.now();
   } catch (err) {
     errors.push(err instanceof Error ? err.message : "KEV sync failed");
-    replaceKevCatalog(SEED_KEV_ENTRIES);
+    // Retain the existing catalog on a transient failure — clobbering a live
+    // catalog (~1,200 CVEs) with the 3-entry seed would drop KEV coverage for
+    // every real CVE until the next successful sync. Seed is already loaded as a
+    // floor by loadPlatformFeedSeed(); only fall back when nothing is loaded yet.
+    if (getPlatformFeedCounts().kev === 0) replaceKevCatalog(SEED_KEV_ENTRIES);
   }
 
   mergeNvdRecords(SEED_NVD_RECORDS);

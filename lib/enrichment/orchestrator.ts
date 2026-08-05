@@ -100,8 +100,15 @@ async function enrichFromSourceWithTimeout(
       kind === "alienvault_otx" &&
       /No response after/i.test(result.message ?? "")
     ) {
-      const stale = await staleLibrarySourceResult(kind, input);
-      if (stale) return stale;
+      try {
+        const stale = await staleLibrarySourceResult(kind, input);
+        if (stale) return stale;
+      } catch {
+        // Best-effort last-known-good: a vendor-library read failure (transient
+        // Postgres error) must not sink the whole multi-vendor enrichment — the
+        // caller Promise.all would reject and discard every other source's
+        // result. Fall through to the timeout result instead.
+      }
     }
     return result;
   } finally {
