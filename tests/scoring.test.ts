@@ -271,6 +271,14 @@ describe("Layer 1 · per-evidence contribution", () => {
     expect(h.contribution).toBeGreaterThan(l.contribution);
   });
 
+  it("does not throw when the source catalog entry is missing", () => {
+    const ev = makeEvidence({ sourceId: "src_gone", signal: "supporting" });
+    const factor = computeContribution(ev, undefined, NOW);
+    expect(factor.contribution).toBeGreaterThan(0);
+    expect(factor.sourceId).toBe("src_gone");
+    expect(factor.explanation).toMatch(/gone|Unknown source/i);
+  });
+
   it("decays older evidence (recency multiplier < 1)", () => {
     const source = makeSource();
     const fresh = makeEvidence({ observedAt: NOW.toISOString() });

@@ -129,10 +129,23 @@ export function useIndicatorDetailContext(id: string): IndicatorDetailContext {
     () => allDispositions.filter((d) => d.indicatorId === id),
     [allDispositions, id]
   );
-  const cases = useMemo(
-    () => allCases.filter((c) => c.indicatorIds.includes(id)),
-    [allCases, id]
-  );
+  const cases = useMemo(() => {
+    const valueNeedle = indicator?.value?.trim().toLowerCase() ?? "";
+    return allCases.filter((c) => {
+      if (c.indicatorIds.includes(id)) return true;
+      if (
+        valueNeedle &&
+        c.indicatorIds.some((caseIndicatorId) => {
+          const peer = indicators.find((i) => i.id === caseIndicatorId);
+          return peer?.value.trim().toLowerCase() === valueNeedle;
+        })
+      ) {
+        return true;
+      }
+      if (valueNeedle && c.title.toLowerCase().includes(valueNeedle)) return true;
+      return false;
+    });
+  }, [allCases, id, indicator?.value, indicators]);
   const user = useMemo(
     () => users.find((u) => u.id === currentUserId),
     [users, currentUserId]

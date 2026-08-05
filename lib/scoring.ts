@@ -322,15 +322,19 @@ export interface ContributionContext {
 // Layer 1: signed contribution for one evidence record.
 export function computeContribution(
   ev: Evidence,
-  source: Source,
+  source: Source | undefined,
   now: Date = new Date(),
   scope: ScoringScope = "full",
   indicatorType?: IndicatorType,
   context?: ContributionContext
 ): VerdictFactor {
+  // Evidence may reference a sourceId not yet in the tenant catalog (partial
+  // hydrate, reseed, or vendor attach before Source rows exist). Never throw —
+  // inventory_search / Workbench list share this path.
+  const resolved = source ?? missingSourceStub(ev.sourceId);
   const baseWeight = CLAIM_WEIGHTS[ev.claimType] ?? 5;
   const recency = recencyMultiplier(ev.observedAt, ev.claimType, now);
-  const reliability = source.reliability;
+  const reliability = resolved.reliability;
   // Victim-infra sign flip (Layer 1): on a domain/url subject, a structured
   // attribution (malware/campaign/technique) whose named family ONLY operates on
   // compromised legitimate hosts (Gootloader, Magecart, …) is evidence of
@@ -378,7 +382,7 @@ export function computeContribution(
     recency *
     transitivePenalty *
     sourceConfidence *
-    vendorEvidenceWeight(ev, source, { externalOnly }) *
+    vendorEvidenceWeight(ev, resolved, { externalOnly }) *
     hashWeightMultiplier *
     ipWeightMultiplier *
     domainWeightMultiplier;
@@ -390,7 +394,20 @@ export function computeContribution(
     contribution,
     weight: baseWeight,
     recencyMultiplier: recency,
-    explanation: describeEvidenceContribution(ev, source, contribution),
+    explanation: describeEvidenceContribution(ev, resolved, contribution),
+  };
+}
+
+/** Neutral stub when evidence.sourceId is absent from the tenant Source map. */
+function missingSourceStub(sourceId: string): Source {
+  return {
+    id: sourceId,
+    name: sourceId.startsWith("src_") ? sourceId.slice(4).replace(/_/g, " ") : "Unknown source",
+    category: "open_source",
+    reliability: 0.5,
+    agreementWith: {},
+    independentDimension: `missing:${sourceId}`,
+    description: "Source catalog entry missing for this evidence row.",
   };
 }
 

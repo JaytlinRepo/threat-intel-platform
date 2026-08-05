@@ -327,8 +327,28 @@ function relatedCasesForIndicator(
   snapshot: TenantCoreSnapshot,
   indicatorId: string
 ): Array<Record<string, unknown>> {
+  const indicator = snapshot.indicators.find((i) => i.id === indicatorId);
+  const valueNeedle = indicator?.value?.trim().toLowerCase() ?? "";
+
   return snapshot.cases
-    .filter((c) => c.indicatorIds.includes(indicatorId) && c.status !== "cold")
+    .filter((c) => {
+      if (c.status === "cold") return false;
+      if (c.indicatorIds.includes(indicatorId)) return true;
+      // After inventory reseed, case.indicatorIds can lag the new indicator id.
+      // Fall back to an exact value match in the membership list via current
+      // inventory, or the IOC value embedded in the case title (seed pattern).
+      if (
+        valueNeedle &&
+        c.indicatorIds.some((id) => {
+          const peer = snapshot.indicators.find((i) => i.id === id);
+          return peer?.value.trim().toLowerCase() === valueNeedle;
+        })
+      ) {
+        return true;
+      }
+      if (valueNeedle && c.title.toLowerCase().includes(valueNeedle)) return true;
+      return false;
+    })
     .map((c) => ({
       id: c.id,
       title: c.title,
