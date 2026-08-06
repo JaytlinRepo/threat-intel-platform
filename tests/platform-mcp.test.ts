@@ -23,7 +23,7 @@ import {
 import type { TenantCoreSnapshot, TenantHydrationPayload } from "@/lib/persistence/types";
 import type { PlatformMcpActor } from "@/lib/platform/mcp/auth";
 import type { ApiAuthContext } from "@/lib/api/types";
-import type { Indicator, IntelligenceRequirement } from "@/lib/types";
+import type { Case, Evidence, Indicator, IntelligenceRequirement } from "@/lib/types";
 
 function apiAuth(over: Partial<ApiAuthContext> = {}): ApiAuthContext {
   return {
@@ -89,6 +89,61 @@ function makeIndicator(
     campaignIds: [],
     internalObservation: false,
     isMassScanner: false,
+    ...over,
+  };
+}
+
+function makeEvidence(
+  id: string,
+  subjectId: string,
+  sourceId: string,
+  over: Partial<Evidence> = {}
+): Evidence {
+  return {
+    id,
+    subjectId,
+    subjectKind: "indicator",
+    claimType: "reputation_assertion",
+    claimValue: "flagged malicious by feed",
+    sourceId,
+    sourceConfidence: 0.8,
+    observedAt: "2026-01-01T00:00:00.000Z",
+    assertedAt: "2026-01-01T00:00:00.000Z",
+    isTransitive: false,
+    chainOfCustody: [],
+    signal: "supporting",
+    ...over,
+  };
+}
+
+function makeSource(id: string, over: Partial<import("@/lib/types").Source> = {}) {
+  return {
+    id,
+    name: id,
+    category: "vendor" as const,
+    reliability: 0.8,
+    agreementWith: {},
+    independentDimension: "commercial-feeds",
+    description: "",
+    ...over,
+  };
+}
+
+function makeCase(
+  id: string,
+  indicatorIds: string[],
+  over: Partial<Case> = {}
+): Case {
+  return {
+    id,
+    title: "Untitled case",
+    status: "open",
+    severity: "elevated",
+    assignedTo: "u_1",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    intelligenceRequirementIds: [],
+    indicatorIds,
+    summary: "",
     ...over,
   };
 }
@@ -379,5 +434,168 @@ describe("Platform MCP calibration excludes agent labels", () => {
     };
     // Only the human event survives; the agent event is filtered.
     expect(payload.labeledOutcomes).toBe(1);
+  });
+});
+
+// Regression: production-0805124153. inventory_search + the Workbench list share
+// the scoring path (narrowIndicator → scoreIndicator → computeContribution). When
+// an evidence row references a Source id that is absent from the tenant's Source
+// catalog (a lagging catalog row after reseed), the shared path used to throw on
+// a `.reliability` deref of undefined, killing BOTH surfaces at once. The fix is
+// missingSourceStub — a neutral 0.5-reliability fallback — so the row scores
+// instead of crashing.
+describe("Platform MCP inventory_search survives a missing Source catalog row", () => {
+  it("scores an indicator whose evidence references an absent source instead of throwing", async () => {
+    const indicator = makeIndicator("ind_ms", "45.148.10.141");
+    snapshotMock.mockResolvedValue(
+      payloadFor(
+        {
+          ...emptySnapshot(),
+          indicators: [indicator],
+          // Evidence points at src_ghost, which is deliberately NOT in sources[].
+          evidence: [makeEvidence("ev_ms", "ind_ms", "src_ghost")],
+          sources: [],
+        },
+        "tenant_a"
+      )
+    );
+
+    const result = await callPlatformMcpTool(makeActor(), "inventory_search", {
+      query: "45.",
+    });
+
+    // The crash surfaced as isError: true ("Tenant inventory unavailable" was
+    // never it — the throw escaped narrowIndicator). A green run returns the row.
+    expect(result.isError).toBeFalsy();
+    const payload = JSON.parse(result.content[0]?.text ?? "{}") as {
+      total: number;
+      results: { id: string; score: number; evidenceCount: number }[];
+    };
+    expect(payload.total).toBe(1);
+    const row = payload.results[0];
+    expect(row.id).toBe("ind_ms");
+    expect(row.evidenceCount).toBe(1);
+    // Score is a bounded number on the 0..1000 scale — proof the stub fed the engine.
+    expect(typeof row.score).toBe("number");
+    expect(Number.isFinite(row.score)).toBe(true);
+    expect(row.score).toBeGreaterThanOrEqual(0);
+    expect(row.score).toBeLessThanOrEqual(1000);
+  });
+});
+
+// The MCP's most valuable slice: indicator_get must return the scoring
+// decomposition an analyst reads on the Intel tab — per-source contributions, the
+// correlation-discount independence math, and the assembly movers — not just the
+// score. Sourced from the computed verdict so it can never diverge from the UI.
+describe("Platform MCP indicator_get exposes the scoring decomposition", () => {
+  it("returns per-source factors, independence math, and assembly movers alongside the score", async () => {
+    const indicator = makeIndicator("ind_dc", "45.148.10.141");
+    snapshotMock.mockResolvedValue(
+      payloadFor(
+        {
+          ...emptySnapshot(),
+          indicators: [indicator],
+          evidence: [
+            makeEvidence("ev_a", "ind_dc", "src_vt", {
+              claimType: "reputation_assertion",
+              sourceConfidence: 0.9,
+            }),
+            makeEvidence("ev_b", "ind_dc", "src_abuse", {
+              claimType: "reputation_assertion",
+              sourceConfidence: 0.85,
+            }),
+          ],
+          sources: [
+            makeSource("src_vt", { independentDimension: "commercial-feeds" }),
+            makeSource("src_abuse", { independentDimension: "commercial-feeds" }),
+          ],
+        },
+        "tenant_a"
+      )
+    );
+
+    const result = await callPlatformMcpTool(makeActor(), "indicator_get", {
+      id: "ind_dc",
+    });
+    expect(result.isError).toBeFalsy();
+    const payload = JSON.parse(result.content[0]?.text ?? "{}") as {
+      indicator: { score: number };
+      decomposition: {
+        factors: { sourceId: string; contribution: number; explanation: string }[];
+        independence: {
+          rawFindings: number;
+          effectiveIndependent: number;
+          dimensions: { dimension: string; correlationDiscount: number }[];
+        };
+        assembly: { base: number; finalScore: number };
+        modelVersion: string;
+      };
+    };
+
+    const dc = payload.decomposition;
+    // Per-source contributions — the thing the narrow row can't show.
+    expect(dc.factors.length).toBe(2);
+    expect(dc.factors.map((f) => f.sourceId).sort()).toEqual(["src_abuse", "src_vt"]);
+    for (const f of dc.factors) {
+      expect(typeof f.contribution).toBe("number");
+      expect(f.explanation).toBeTruthy();
+    }
+    // Independence math: two same-dimension feeds are more raw findings than
+    // effective independent votes (echo collapsed).
+    expect(dc.independence.rawFindings).toBeGreaterThanOrEqual(2);
+    expect(dc.independence.effectiveIndependent).toBeLessThan(
+      dc.independence.rawFindings
+    );
+    expect(dc.independence.dimensions.length).toBeGreaterThan(0);
+    // Assembly movers pin to the same final score the indicator row reports
+    // (the row is integer-rounded; decomposition keeps one decimal — same value).
+    expect(Math.round(dc.assembly.finalScore)).toBe(payload.indicator.score);
+    expect(dc.modelVersion).toBeTruthy();
+  });
+});
+
+// Regression: production-0805124153. After an inventory reseed a case's
+// indicatorIds can lag the new indicator id, so a strict id-membership match
+// drops related cases (Tor-exit relatedCases went empty). relatedCasesForIndicator
+// falls back to (a) an exact value match on a peer indicator in the case, or
+// (b) the IOC value embedded in the case title. Cold cases stay excluded.
+describe("Platform MCP indicator_get relatedCases survives indicator-id drift", () => {
+  it("resurfaces a case via peer-value and title fallback after the id no longer matches", async () => {
+    // The live indicator was reseeded to ind_new; the case still points at the
+    // stale ind_old id. A peer row (ind_peer) carries the same Tor-exit value.
+    const indicator = makeIndicator("ind_new", "185.220.101.42");
+    const peer = makeIndicator("ind_peer", "185.220.101.42");
+    const byPeerValue = makeCase("case_peer", ["ind_old", "ind_peer"], {
+      title: "Unrelated title",
+    });
+    const byTitle = makeCase("case_title", ["ind_old"], {
+      title: "Tor exit node 185.220.101.42 sweep",
+    });
+    const coldMatch = makeCase("case_cold", ["ind_old"], {
+      title: "Old Tor exit 185.220.101.42 case",
+      status: "cold",
+    });
+
+    snapshotMock.mockResolvedValue(
+      payloadFor(
+        {
+          ...emptySnapshot(),
+          indicators: [indicator, peer],
+          cases: [byPeerValue, byTitle, coldMatch],
+        },
+        "tenant_a"
+      )
+    );
+
+    const result = await callPlatformMcpTool(makeActor(), "indicator_get", {
+      id: "ind_new",
+    });
+    expect(result.isError).toBeFalsy();
+    const payload = JSON.parse(result.content[0]?.text ?? "{}") as {
+      relatedCases: { id: string }[];
+    };
+    const ids = payload.relatedCases.map((c) => c.id).sort();
+    // Both live fallbacks fire; the cold case is excluded despite matching.
+    expect(ids).toEqual(["case_peer", "case_title"]);
   });
 });

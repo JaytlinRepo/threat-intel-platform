@@ -89,7 +89,7 @@ export const PLATFORM_MCP_TOOLS: McpToolDef[] = [
   {
     name: "indicator_get",
     description:
-      "Fetch one indicator from your tenant inventory by id or exact value: the computed threat score and severity, enforcement posture, curation, in-environment flags, disposition history (what controls did), open cases that already cover this indicator, and a score-trust note from tenant calibration when enough human dispositions exist. This is the 'does this matter to us?' view, not raw enrichment.",
+      "Fetch one indicator from your tenant inventory by id or exact value: the computed threat score and severity, enforcement posture, and — in `decomposition` — the reasoning behind the score: per-source signed contributions, the correlation discount that collapses echoing feeds into independent votes, and which floor/ceiling/bonus set the final band. Also curation, in-environment flags, disposition history (what controls did), open cases that already cover this indicator, and a score-trust note from tenant calibration when enough human dispositions exist. This is the 'does this matter to us, and why?' view.",
     inputSchema: {
       type: "object",
       properties: {
@@ -246,9 +246,11 @@ function scoreIndicator(snapshot: TenantCoreSnapshot, indicator: Indicator) {
 /** Narrowed indicator row — the fields that change an analyst's next move. */
 function narrowIndicator(
   snapshot: TenantCoreSnapshot,
-  indicator: Indicator
+  indicator: Indicator,
+  scored?: ReturnType<typeof scoreIndicator>
 ): Record<string, unknown> {
-  const { evidence, verdict, presentation } = scoreIndicator(snapshot, indicator);
+  const { evidence, verdict, presentation } =
+    scored ?? scoreIndicator(snapshot, indicator);
   return {
     id: indicator.id,
     type: indicator.type,
@@ -268,6 +270,82 @@ function narrowIndicator(
     internalBypassed: indicator.internalBypassed ?? false,
     isMassScanner: indicator.isMassScanner,
     evidenceCount: evidence.length,
+  };
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The scoring decomposition an analyst reads on the Intel tab — the "why this
+ *  score" that the narrow row alone can't show. Per-source signed contributions,
+ *  the correlation discount that collapses echoing feeds ("8 findings counted as
+ *  5.50 independent"), and the assembly movers (which floor/ceiling/bonus set the
+ *  final band). This is the decomposition the product sells; without it an agent
+ *  sees the verdict but not the reasoning. Sourced entirely from the computed
+ *  verdict — no new scoring, no divergence from the UI. */
+function narrowDecomposition(
+  verdict: ReturnType<typeof scoreIndicator>["verdict"]
+): Record<string, unknown> {
+  const agg = verdict.aggregation;
+  const asm = verdict.assembly;
+
+  // Surface only the assembly movers that actually fired — a wall of nulls is
+  // noise. Each ceiling/floor/bonus is included when it moved the score.
+  const movers: Record<string, number> = {
+    base: round1(asm.base),
+    evidenceDelta: round1(asm.evidenceDelta),
+  };
+  const add = (label: string, value: number | null) => {
+    if (value != null && value !== 0) movers[label] = round1(value);
+  };
+  add("internalObservationBonus", asm.internalObservationBonus);
+  add("cveLinkBonus", asm.cveLinkBonus);
+  add("unanimousMaliciousBonus", asm.unanimousMaliciousBonus);
+  if (asm.sourceConsensusMultiplier !== 1) {
+    movers.sourceConsensusMultiplier = round2(asm.sourceConsensusMultiplier);
+  }
+  add("massScannerCeiling", asm.massScannerCeiling);
+  add("knownInfraCeiling", asm.knownInfraCeiling);
+  add("torExitCeiling", asm.torExitCeiling);
+  add("benignConsensusCeiling", asm.benignConsensusCeiling);
+  add("dropperUrlFloor", asm.dropperUrlFloor);
+  add("authoritativeVerdictFloor", asm.authoritativeVerdictFloor);
+  add("maliciousEvidenceFloor", asm.maliciousEvidenceFloor);
+  add("ipReputationFloor", asm.ipReputationFloor);
+  add("ipCorroboratedFloor", asm.ipCorroboratedFloor);
+  add("dispositionDampener", asm.dispositionDampener);
+  movers.finalScore = round1(asm.finalScore);
+
+  return {
+    factors: verdict.decomposition.map((f) => ({
+      claimType: f.claimType,
+      sourceId: f.sourceId,
+      contribution: round1(f.contribution),
+      weight: round2(f.weight),
+      recencyMultiplier: round2(f.recencyMultiplier),
+      explanation: f.explanation,
+    })),
+    // The correlation-discount story: how much echo was collapsed to independent
+    // votes, and how much the sources disagree.
+    independence: {
+      rawFindings: agg.rawN,
+      effectiveIndependent: round2(agg.effectiveN),
+      naiveTotal: round1(agg.naiveTotal),
+      weightedTotal: round1(agg.weightedTotal),
+      disagreement: round2(agg.disagreement),
+      dimensions: agg.dimensions.map((d) => ({
+        dimension: d.dimension,
+        factors: d.factors,
+        topContribution: round1(d.topContribution),
+        discountedTotal: round1(d.discountedTotal),
+        effectiveN: round2(d.effectiveN),
+        correlationDiscount:
+          d.correlationDiscount != null ? round2(d.correlationDiscount) : 0,
+      })),
+    },
+    assembly: movers,
+    completeness: round2(verdict.completeness),
+    modelVersion: verdict.modelVersion,
   };
 }
 
@@ -455,9 +533,14 @@ export async function callPlatformMcpTool(
         const indicator = findIndicator(snapshot, args);
         if (!indicator) return textResult({ error: "Indicator not found" }, true);
 
-        const base = narrowIndicator(snapshot, indicator);
+        const scored = scoreIndicator(snapshot, indicator);
+        const base = narrowIndicator(snapshot, indicator, scored);
         const result: Record<string, unknown> = {
           indicator: base,
+          // The scoring decomposition the Intel tab shows — per-source
+          // contributions, the correlation discount, and the assembly movers.
+          // The reasoning behind the score, not just the score.
+          decomposition: narrowDecomposition(scored.verdict),
           scoreTrust: scoreTrustForIndicator(
             snapshot,
             actor.tenantId,
