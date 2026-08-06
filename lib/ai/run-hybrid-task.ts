@@ -39,8 +39,13 @@ export async function runHybridTask<T>(
     if (parsed !== null) {
       return { value: parsed, source: "azure", configured: true };
     }
-  } catch {
-    // fall through to deterministic
+  } catch (error) {
+    // A caller-initiated cancellation must propagate — returning the
+    // deterministic baseline here would render a stale reply for a turn the
+    // caller already abandoned. An internal timeout (the gateway's own
+    // AbortSignal.timeout, which does not flip options.signal) still degrades.
+    if (options.signal?.aborted) throw error;
+    // otherwise fall through to deterministic
   }
 
   return { value: deterministic, source: "deterministic", configured: true };
