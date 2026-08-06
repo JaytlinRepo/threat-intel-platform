@@ -528,6 +528,7 @@ describe("Platform MCP indicator_get exposes the scoring decomposition", () => {
           dimensions: { dimension: string; correlationDiscount: number }[];
         };
         assembly: { base: number; finalScore: number };
+        scope: string;
         modelVersion: string;
       };
     };
@@ -551,6 +552,138 @@ describe("Platform MCP indicator_get exposes the scoring decomposition", () => {
     // (the row is integer-rounded; decomposition keeps one decimal — same value).
     expect(Math.round(dc.assembly.finalScore)).toBe(payload.indicator.score);
     expect(dc.modelVersion).toBeTruthy();
+    // Vendor-only evidence, no tenant signal → external scope (the same answer
+    // Lookup would give). Surfacing this makes the number's meaning legible.
+    expect(dc.scope).toBe("external");
+  });
+
+  it("stamps scope=full when tenant threat signal is present so the number's meaning is legible", async () => {
+    // Same indicator + same vendor rows as the external case, but marked as
+    // observed in-environment. That flip is the single biggest determinant of
+    // what the score means (vendor down-weighting, liftable ceilings) — the
+    // decomposition must say which rules scored it.
+    const indicator = makeIndicator("ind_full", "45.148.10.141", {
+      internalObservation: true,
+    });
+    snapshotMock.mockResolvedValue(
+      payloadFor(
+        {
+          ...emptySnapshot(),
+          indicators: [indicator],
+          evidence: [
+            makeEvidence("ev_a", "ind_full", "src_vt", {
+              claimType: "reputation_assertion",
+              sourceConfidence: 0.9,
+            }),
+          ],
+          sources: [makeSource("src_vt", { independentDimension: "commercial-feeds" })],
+        },
+        "tenant_a"
+      )
+    );
+
+    const result = await callPlatformMcpTool(makeActor(), "indicator_get", {
+      id: "ind_full",
+    });
+    expect(result.isError).toBeFalsy();
+    const payload = JSON.parse(result.content[0]?.text ?? "{}") as {
+      decomposition: { scope: string };
+    };
+    expect(payload.decomposition.scope).toBe("full");
+  });
+});
+
+// Regression: the enterprise MCP must run the SAME block/monitor/allow engine
+// (computeIndicatorRecommendation) as Lookup and the indicator page — NOT a
+// parallel score-threshold. A high-band Tor exit is the canonical collateral
+// case: it clears the 500 block threshold on abuse chatter, but blocking a
+// shared exit node hits every user behind it, so the guard downgrades the
+// ACTION to monitor. The naive `verdictPresentation.enforcementPosture` the MCP
+// used before had no such guard and returned "block" — Lookup said monitor,
+// Enterprise said block on the same indicator. Two engines is how they drift.
+describe("Platform MCP enforcementPosture runs the shared collateral guard", () => {
+  it("downgrades a high-band Tor exit from block to monitor, matching Lookup", async () => {
+    const indicator = makeIndicator("ind_tor", "185.220.101.42", {
+      activityClass: "scanning",
+    });
+    snapshotMock.mockResolvedValue(
+      payloadFor(
+        {
+          ...emptySnapshot(),
+          indicators: [indicator],
+          evidence: [
+            // Tor-exit membership marker — isTorExitIndicator matches this text.
+            makeEvidence("ev_tor", "ind_tor", "src_tor", {
+              claimType: "reputation_assertion",
+              signal: "neutral",
+              claimValue: "Present in Tor Project exit list · Tor exit node",
+            }),
+            // Soft reputation/abuse chatter that pushes the score into the HIGH
+            // band. None of it is an authoritative hard verdict (curated ≥0.9 /
+            // GSB / OpenPhish), so the Tor ceiling holds and the collateral guard
+            // stays live — exactly the "abused shared node" shape.
+            // The three independent reputation dimensions the IP malicious-
+            // reputation floor requires (AbuseIPDB-high + strong VT + GreyNoise
+            // malicious) → floors to HIGH (500). All reputation, no authoritative
+            // hard verdict, so the Tor ceiling still caps below critical.
+            makeEvidence("ev_abuse", "ind_tor", "src_abuseipdb", {
+              claimType: "reputation_assertion",
+              claimValue: "AbuseIPDB: 100% abuse confidence · 182 reports (90d)",
+              sourceConfidence: 0.9,
+            }),
+            makeEvidence("ev_vt", "ind_tor", "src_vt", {
+              claimType: "reputation_assertion",
+              claimValue: "VirusTotal: 20 malicious · 3 suspicious · 30 harmless (91 engines)",
+              sourceConfidence: 0.9,
+            }),
+            makeEvidence("ev_gn", "ind_tor", "src_greynoise", {
+              claimType: "greynoise_classification",
+              claimValue: "GreyNoise: malicious · internet noise · last seen 2026-07-30",
+              sourceConfidence: 0.8,
+            }),
+          ],
+          sources: [
+            makeSource("src_tor", { independentDimension: "tor-project" }),
+            makeSource("src_abuseipdb", {
+              name: "AbuseIPDB",
+              independentDimension: "abuseipdb",
+            }),
+            makeSource("src_vt", { name: "VirusTotal", independentDimension: "virustotal" }),
+            makeSource("src_greynoise", {
+              name: "GreyNoise",
+              independentDimension: "greynoise",
+            }),
+          ],
+        },
+        "tenant_a"
+      )
+    );
+
+    const result = await callPlatformMcpTool(makeActor(), "indicator_get", {
+      id: "ind_tor",
+    });
+    expect(result.isError).toBeFalsy();
+    const payload = JSON.parse(result.content[0]?.text ?? "{}") as {
+      indicator: { score: number; severity: string; enforcementPosture: string };
+      enforcementRationale: {
+        action: string;
+        reasons: { id: string; text: string }[];
+      };
+    };
+    // Reached the block band (>=500) — otherwise the guard would be untested.
+    expect(payload.indicator.score).toBeGreaterThanOrEqual(500);
+    expect(payload.indicator.severity).toBe("high");
+    // ...but the shared collateral guard downgrades the ACTION. Lookup says
+    // monitor on this same indicator; the MCP must now agree.
+    expect(payload.indicator.enforcementPosture).toBe("monitor");
+    // The rationale must SURFACE the guard that fired — this is the diagnostic
+    // an agent (or an operator debugging a stuck block) reads to know WHY the
+    // posture is monitor, and the instrument that distinguishes "guard fired"
+    // from "detection never matched" on a live record.
+    expect(payload.enforcementRationale.action).toBe("monitor");
+    expect(payload.enforcementRationale.reasons.map((r) => r.id)).toContain(
+      "tor-exit-collateral"
+    );
   });
 });
 

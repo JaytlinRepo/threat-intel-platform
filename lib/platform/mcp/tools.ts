@@ -28,6 +28,8 @@ import {
   computeIndicatorVerdict,
   verdictPresentation,
 } from "@/lib/indicator-verdict";
+import { computeIndicatorRecommendation } from "@/lib/indicator-recommendation";
+import { hasTenantThreatSignal } from "@/lib/scoring-signals";
 import { computeIndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
 import { matchingIRs } from "@/lib/ir-match";
 import { appendEvent } from "@/lib/events";
@@ -89,7 +91,7 @@ export const PLATFORM_MCP_TOOLS: McpToolDef[] = [
   {
     name: "indicator_get",
     description:
-      "Fetch one indicator from your tenant inventory by id or exact value: the computed threat score and severity, enforcement posture, and — in `decomposition` — the reasoning behind the score: per-source signed contributions, the correlation discount that collapses echoing feeds into independent votes, and which floor/ceiling/bonus set the final band. Also curation, in-environment flags, disposition history (what controls did), open cases that already cover this indicator, and a score-trust note from tenant calibration when enough human dispositions exist. This is the 'does this matter to us, and why?' view.",
+      "Fetch one indicator from your tenant inventory by id or exact value: the computed threat score and severity, enforcement posture, and — in `decomposition` — the reasoning behind the score: per-source signed contributions, the correlation discount that collapses echoing feeds into independent votes, which floor/ceiling/bonus set the final band, and the scoring `scope` (`external` = vendor/OSINT only, the same answer Lookup gives; `full` = tenant threat signal in play). `enforcementRationale` explains the posture: the reasons the shared recommendation engine applied, including any collateral guard that downgraded a block (e.g. a Tor exit dropped block→monitor). Also curation, in-environment flags, disposition history (what controls did), open cases that already cover this indicator, and a score-trust note from tenant calibration when enough human dispositions exist. This is the 'does this matter to us, and why?' view.",
     inputSchema: {
       type: "object",
       properties: {
@@ -231,16 +233,33 @@ function scoreIndicator(snapshot: TenantCoreSnapshot, indicator: Indicator) {
     vulnerabilities: snapshot.vulnerabilities,
     evidence,
   });
+  const sources = sourceMap(snapshot.sources);
   const verdict = computeIndicatorVerdict(
     indicator,
     evidence,
-    sourceMap(snapshot.sources),
+    sources,
     undefined,
     undefined,
     cveSignal
   );
   const presentation = verdictPresentation(indicator, verdict, evidence);
-  return { evidence, verdict, presentation, cveSignal };
+  // Enforcement posture runs the SAME decision engine as Lookup and the
+  // enterprise indicator page (computeIndicatorRecommendation), not a parallel
+  // score-threshold. That engine carries the collateral guards the naive
+  // threshold lacks — notably the Tor-exit downgrade (a high-band shared exit
+  // node drops block→monitor because blocking it hits every user behind it) and
+  // the mass-scanner / tenant-vendor-conflict downgrades. Without this the MCP
+  // would recommend BLOCK on an indicator Lookup calls MONITOR. orgContext is
+  // null here (the tenant snapshot doesn't carry per-asset exposure).
+  const recommendation = computeIndicatorRecommendation(
+    indicator,
+    verdict,
+    evidence,
+    sources,
+    null,
+    cveSignal
+  );
+  return { evidence, verdict, presentation, cveSignal, recommendation };
 }
 
 /** Narrowed indicator row — the fields that change an analyst's next move. */
@@ -249,7 +268,7 @@ function narrowIndicator(
   indicator: Indicator,
   scored?: ReturnType<typeof scoreIndicator>
 ): Record<string, unknown> {
-  const { evidence, verdict, presentation } =
+  const { evidence, verdict, presentation, recommendation } =
     scored ?? scoreIndicator(snapshot, indicator);
   return {
     id: indicator.id,
@@ -259,7 +278,9 @@ function narrowIndicator(
     activityClass: indicator.activityClass,
     score: Math.round(presentation.score),
     severity: presentation.severity,
-    enforcementPosture: presentation.enforcementPosture,
+    // Action from the shared recommendation engine (collateral guards applied),
+    // not the raw score threshold — keeps the MCP aligned with Lookup and the UI.
+    enforcementPosture: recommendation.action,
     threatSpread:
       verdict.uncertaintyLow != null && verdict.uncertaintyHigh != null
         ? [Math.round(verdict.uncertaintyLow), Math.round(verdict.uncertaintyHigh)]
@@ -284,10 +305,28 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  *  sees the verdict but not the reasoning. Sourced entirely from the computed
  *  verdict — no new scoring, no divergence from the UI. */
 function narrowDecomposition(
-  verdict: ReturnType<typeof scoreIndicator>["verdict"]
+  indicator: Indicator,
+  scored: ReturnType<typeof scoreIndicator>,
+  sources: Record<string, Source>
 ): Record<string, unknown> {
+  const { verdict, evidence } = scored;
   const agg = verdict.aggregation;
   const asm = verdict.assembly;
+
+  // Which scoring scope produced this number — the single biggest determinant of
+  // what the score MEANS. "external" = vendor/OSINT only (the same answer Lookup
+  // would give); "full" = tenant threat signal present, so internal telemetry is
+  // in play (vendor evidence down-weighted to 0.6, noise ceilings liftable). Two
+  // indicators in one inventory can be scored under different rules; this says
+  // which. Re-derived from hasTenantThreatSignal — the identical call the engine
+  // makes in computeIndicatorVerdict — so it cannot drift from the actual scope.
+  const scope: "full" | "external" = hasTenantThreatSignal(
+    indicator,
+    evidence,
+    sources
+  )
+    ? "full"
+    : "external";
 
   // Surface only the assembly movers that actually fired — a wall of nulls is
   // noise. Each ceiling/floor/bonus is included when it moved the score.
@@ -344,6 +383,7 @@ function narrowDecomposition(
       })),
     },
     assembly: movers,
+    scope,
     completeness: round2(verdict.completeness),
     modelVersion: verdict.modelVersion,
   };
@@ -540,7 +580,26 @@ export async function callPlatformMcpTool(
           // The scoring decomposition the Intel tab shows — per-source
           // contributions, the correlation discount, and the assembly movers.
           // The reasoning behind the score, not just the score.
-          decomposition: narrowDecomposition(scored.verdict),
+          decomposition: narrowDecomposition(
+            indicator,
+            scored,
+            sourceMap(snapshot.sources)
+          ),
+          // The "why" behind enforcementPosture — the same reasons the shared
+          // recommendation engine (computeIndicatorRecommendation) hands Lookup and
+          // the indicator page. Without this the posture is a naked verb; with it an
+          // agent can see WHICH collateral guard fired (e.g. `tor-exit-collateral`
+          // downgrading a high-band shared exit block→monitor). Pure surfacing of the
+          // already-computed decision — no second pass, no divergence from the UI.
+          enforcementRationale: {
+            action: scored.recommendation.action,
+            label: scored.recommendation.actionLabel,
+            confidencePct: scored.recommendation.confidencePct,
+            reasons: scored.recommendation.reasons.map((r) => ({
+              id: r.id,
+              text: r.text,
+            })),
+          },
           scoreTrust: scoreTrustForIndicator(
             snapshot,
             actor.tenantId,
