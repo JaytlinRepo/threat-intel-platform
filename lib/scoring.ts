@@ -693,6 +693,82 @@ export interface VerdictOptions {
   params?: Partial<ScoringParams>;
 }
 
+/**
+ * KNOWN DEVIATION — read-time source-id normalization (Direction A).
+ *
+ * Enterprise tenants store Source PKs PREFIXED as `${tenantId}__src_x`
+ * (lib/ops/customer-enrollment.ts). That prefix is load-bearing: the Source PK is
+ * `id` alone, globally unique across ALL tenants (prisma/schema.prisma — no
+ * composite `(tenantId, id)`), so the prefix is the only uniquifier that lets a
+ * second real tenant seed the same vendor catalog without a duplicate-key
+ * violation at enrollment. RLS filters row VISIBILITY, but Postgres enforces the
+ * PK across the whole table regardless of RLS.
+ *
+ * BUT connectors write evidence under the BARE `src_x` (evidence.sourceId is never
+ * prefixed) and the correlation matrix (seed.ts `agreementWith` /
+ * `independentDimension`) is keyed BARE. So in a prefixed tenant, bare-sourceId
+ * evidence can't resolve against the prefixed catalog → every row falls into the
+ * raw-sourceId fallback dimension (see the `?? f.sourceId` below) → the
+ * within-dimension geometric discount AND the cross-source correlation discount
+ * both silently read 0 → systemic over-scoring in EVERY non-acme tenant (the
+ * correlation model was effectively OFF). Lookup was never affected because it
+ * scores off bare `seedSources` directly.
+ *
+ * This re-keys the catalog by its bare logical id so enterprise scoring resolves
+ * the SAME way Lookup already does. It is a no-op on already-bare catalogs (bare
+ * ids contain no `__`), so the calibration corpus and Lookup are byte-identical —
+ * the only behavior change is for prefixed tenants. Lossless because sources are a
+ * fixed global catalog (no tenant authors its own — enrollment is the only write
+ * path), so every stored id is deterministically `${tenantId}__<bareCatalogId>`,
+ * and the `agreementWith` maps inside each payload were never prefixed.
+ *
+ * This is a READ-TIME workaround, NOT the real fix. The correct long-term shape is
+ * a composite PK `(tenantId, id)` on Source + seeding bare like acme (Direction B,
+ * a live-table PK migration). Do NOT "simplify" this away or drop the enrollment
+ * prefix without that migration — dropping the prefix breaks enrollment of tenant
+ * #2 on a duplicate-key violation.
+ */
+function bareSourceId(id: string): string {
+  const i = id.indexOf("__");
+  return i >= 0 ? id.slice(i + 2) : id;
+}
+
+export function toBareSourceCatalog(
+  sources: Record<string, Source>
+): Record<string, Source> {
+  const out: Record<string, Source> = {};
+  for (const key in sources) {
+    const src = sources[key];
+    const bareId = bareSourceId(src.id);
+    out[bareId] = src.id === bareId ? src : { ...src, id: bareId };
+  }
+  return out;
+}
+
+/**
+ * The other half of the schism (see toBareSourceCatalog): a prefixed tenant's
+ * EVIDENCE rows are themselves split — the same vendor claim exists twice, once
+ * written under the prefixed sourceId (`${tenantId}__src_x`) and once under the
+ * bare connector id (`src_x`), because the DB composite key is
+ * `(tenantId, sourceId, externalId)` so the two ids persist as distinct rows.
+ * Normalizing only the catalog can't merge them — the dimension key is
+ * `evidence.sourceId` — so we also fold each evidence row's sourceId to its bare
+ * logical id. Both copies then resolve to the SAME independence dimension, where
+ * the within-dimension geometric discount collapses the echo (the correlation
+ * model treats duplicate feeds as correlated, not as independent votes).
+ * No-op on bare-only evidence (Lookup, calibration corpus).
+ */
+function toBareEvidenceSourceIds(evidence: Evidence[]): Evidence[] {
+  let changed = false;
+  const out = evidence.map((ev) => {
+    const bareId = bareSourceId(ev.sourceId);
+    if (bareId === ev.sourceId) return ev;
+    changed = true;
+    return { ...ev, sourceId: bareId };
+  });
+  return changed ? out : evidence;
+}
+
 export function computeVerdict(
   indicator: Indicator,
   evidence: Evidence[],
@@ -700,11 +776,17 @@ export function computeVerdict(
   now: Date = new Date(),
   options?: VerdictOptions
 ): Verdict {
+  // Normalize a prefixed enterprise catalog AND its split evidence to bare logical
+  // ids so echoing feeds collapse into one dimension and the correlation discount
+  // resolves (see toBareSourceCatalog / toBareEvidenceSourceIds). No-op on bare
+  // inputs (Lookup, calibration corpus) — those are byte-identical.
+  const catalog = toBareSourceCatalog(sources);
+  const bareEvidence = toBareEvidenceSourceIds(evidence);
   // Apply per-call param overrides (if any) for the duration of this synchronous
   // computation only; assembleVerdict + every scoring helper reads the effective
   // params and the result is pinned into the Verdict. See withScoringParams.
   return withScoringParams(options?.params, () =>
-    assembleVerdict(indicator, evidence, sources, now, options)
+    assembleVerdict(indicator, bareEvidence, catalog, now, options)
   );
 }
 

@@ -33,7 +33,7 @@ import { hasTenantThreatSignal } from "@/lib/scoring-signals";
 import { computeIndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
 import { matchingIRs } from "@/lib/ir-match";
 import { appendEvent } from "@/lib/events";
-import { bucketFromScore } from "@/lib/scoring";
+import { bucketFromScore, toBareSourceCatalog } from "@/lib/scoring";
 import { snapshotScoringParams } from "@/lib/scoring-params";
 import { calibrationCurve, summarizeLedger } from "@/lib/outcome-ledger/metrics";
 import type { LabeledOutcome } from "@/lib/outcome-ledger/ledger";
@@ -217,7 +217,13 @@ function textResult(payload: unknown, isError = false): ToolResult {
 function sourceMap(sources: Source[]): Record<string, Source> {
   const map: Record<string, Source> = {};
   for (const s of sources) map[s.id] = s;
-  return map;
+  // Enterprise Source PKs are tenant-prefixed (`${tenantId}__src_x`) but evidence
+  // + the correlation matrix are keyed BARE. Normalize to bare logical ids so the
+  // recommendation engine, the decomposition's scope derivation
+  // (hasTenantThreatSignal), and per-source contribution labels all resolve —
+  // matching what computeVerdict already does internally. No-op on bare catalogs.
+  // See toBareSourceCatalog for the full rationale.
+  return toBareSourceCatalog(map);
 }
 
 function evidenceForIndicator(snapshot: TenantCoreSnapshot, indicatorId: string): Evidence[] {
