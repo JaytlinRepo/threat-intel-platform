@@ -24,7 +24,6 @@ function mapRow(row: {
     id: row.id,
     indicatorType: row.indicatorType as IndicatorType,
     normalizedValue: row.normalizedValue,
-    userId: row.userId,
     authorName: row.authorName,
     remarkKind: row.remarkKind as LookupRemarkKind,
     body: row.body,
