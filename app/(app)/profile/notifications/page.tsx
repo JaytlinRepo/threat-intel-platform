@@ -30,20 +30,27 @@ export default function NotificationsPage() {
   );
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [syncedToServer, setSyncedToServer] = useState(false);
+  // Guards Save until the initial load resolves — persisting before the
+  // server round-trip completes would overwrite stored preferences with the
+  // DEFAULT_NOTIFICATION_PREFERENCES seed.
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setLoaded(false);
     async function load() {
       if (persistenceEnabled) {
         const serverPrefs = await loadNotificationPreferencesAction();
         if (!cancelled) {
           setPrefs(serverPrefs);
           setSyncedToServer(true);
+          setLoaded(true);
         }
         return;
       }
       if (!cancelled) {
         setPrefs(loadNotificationPreferences());
+        setLoaded(true);
       }
     }
     void load();
@@ -63,7 +70,7 @@ export default function NotificationsPage() {
   }
 
   async function save() {
-    if (!user) return;
+    if (!user || !loaded) return;
     if (persistenceEnabled) {
       await saveNotificationPreferencesAction(prefs);
     } else {
@@ -139,6 +146,7 @@ export default function NotificationsPage() {
         <Button
           type="button"
           onClick={() => void save()}
+          disabled={!loaded}
           className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
           Save preferences
