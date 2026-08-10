@@ -7,7 +7,8 @@ import {
   clearStripeSubscriptionForTenant,
 } from "./sync-subscription";
 import { applyEnterpriseSubscriptionToTenant } from "./enterprise-subscription";
-import { prisma } from "@/lib/db/client";
+import { getDb } from "@/lib/db/transaction-context";
+import { withTenantContext } from "@/lib/db/tenant-context";
 
 async function loadSubscription(subscriptionId: string): Promise<Stripe.Subscription> {
   const stripe = getStripeClient();
@@ -58,20 +59,25 @@ async function applySubscriptionForTenant(input: {
 }
 
 async function clearSubscriptionForTenant(tenantId: string): Promise<void> {
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: { productKind: true },
-  });
-  if (tenant?.productKind === "enterprise") {
-    await prisma.tenant.update({
+  const isEnterprise = await withTenantContext(tenantId, async () => {
+    const tenant = await getDb().tenant.findUnique({
       where: { id: tenantId },
-      data: {
-        stripeSubscriptionId: null,
-        stripePriceId: null,
-        billingStatus: "canceled",
-        billingPeriodEnd: null,
-        // Keep idePlan / seats — sales may re-attach billing without re-enroll.
-      },
+      select: { productKind: true },
+    });
+    return tenant?.productKind === "enterprise";
+  });
+  if (isEnterprise) {
+    await withTenantContext(tenantId, async () => {
+      await getDb().tenant.update({
+        where: { id: tenantId },
+        data: {
+          stripeSubscriptionId: null,
+          stripePriceId: null,
+          billingStatus: "canceled",
+          billingPeriodEnd: null,
+          // Keep idePlan / seats — sales may re-attach billing without re-enroll.
+        },
+      });
     });
     return;
   }
