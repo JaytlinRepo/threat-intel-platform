@@ -92,6 +92,25 @@ export function materializeVulnerabilityEvidence(
   ].filter((row): row is Evidence => row !== null);
 }
 
+/** The reference fact a platform evidence row carries, excluding the two fields
+ *  `materializeVulnerabilityEvidence` regenerates from `now` on every call
+ *  (`assertedAt`, `chainOfCustody`). Two rows with equal stable content describe
+ *  the same corpus snapshot, so the existing row must be preserved rather than
+ *  rewritten — keeping evidence append-only with its original materialization
+ *  timestamp and chain of custody intact (commitment #2). */
+function sameReferenceFact(a: Evidence, b: Evidence): boolean {
+  return (
+    a.subjectId === b.subjectId &&
+    a.subjectKind === b.subjectKind &&
+    a.claimType === b.claimType &&
+    a.claimValue === b.claimValue &&
+    a.sourceId === b.sourceId &&
+    a.sourceConfidence === b.sourceConfidence &&
+    a.observedAt === b.observedAt &&
+    a.signal === b.signal
+  );
+}
+
 export function mergeVulnerabilityEvidence(
   existing: Evidence[],
   vulnerabilityId: string,
@@ -100,6 +119,7 @@ export function mergeVulnerabilityEvidence(
   const incoming = materializeVulnerabilityEvidence(vulnerabilityId, normalizeCveId(cveId));
   if (incoming.length === 0) return { evidence: existing, created: 0, updated: 0 };
 
+  const existingById = new Map(existing.map((e) => [e.id, e]));
   const platformIds = new Set(incoming.map((e) => e.id));
   const withoutPlatform = existing.filter(
     (e) =>
@@ -109,8 +129,25 @@ export function mergeVulnerabilityEvidence(
         (platformIds.has(e.id) || e.id.startsWith("ev_plat_"))
       )
   );
-  const merged = [...withoutPlatform, ...incoming];
-  const created = incoming.filter((row) => !existing.some((e) => e.id === row.id)).length;
-  const updated = incoming.length - created;
+
+  let created = 0;
+  let updated = 0;
+  // Idempotent attach: preserve the existing row when the snapshot is unchanged
+  // (no assertedAt / chain-of-custody churn), replace only on a real content
+  // change. Otherwise every re-materialization — one fires on each vulnerability
+  // panel open — rewrote all three rows with a fresh `now`, discarding their
+  // original timestamps and forcing a store write.
+  const reconciled = incoming.map((row) => {
+    const prior = existingById.get(row.id);
+    if (!prior) {
+      created += 1;
+      return row;
+    }
+    if (sameReferenceFact(prior, row)) return prior;
+    updated += 1;
+    return row;
+  });
+
+  const merged = [...withoutPlatform, ...reconciled];
   return { evidence: merged, created, updated };
 }

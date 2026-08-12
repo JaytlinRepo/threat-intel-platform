@@ -1,7 +1,10 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { isValidCveId, normalizeCveId } from "@/lib/platform-feeds/cve-id";
 import { resetPlatformFeedRegistry, loadPlatformFeedSeed } from "@/lib/platform-feeds/registry";
-import { materializeVulnerabilityEvidence } from "@/lib/platform-feeds/materialize";
+import {
+  materializeVulnerabilityEvidence,
+  mergeVulnerabilityEvidence,
+} from "@/lib/platform-feeds/materialize";
 import {
   buildTenantCveStateFromLinks,
   extractCveIdsFromIndicator,
@@ -37,6 +40,43 @@ describe("materializeVulnerabilityEvidence", () => {
     const rows = materializeVulnerabilityEvidence("vuln_test", "CVE-2024-3400");
     expect(rows).toHaveLength(3);
     expect(rows.every((r) => r.subjectKind === "vulnerability")).toBe(true);
+  });
+});
+
+describe("mergeVulnerabilityEvidence", () => {
+  beforeEach(() => {
+    resetPlatformFeedRegistry();
+    loadPlatformFeedSeed();
+  });
+
+  it("re-materializing unchanged evidence preserves the original rows and reports no change", () => {
+    const first = mergeVulnerabilityEvidence([], "vuln_test", "CVE-2024-3400");
+    expect(first.created).toBe(3);
+    expect(first.updated).toBe(0);
+
+    const second = mergeVulnerabilityEvidence(first.evidence, "vuln_test", "CVE-2024-3400");
+    expect(second.created).toBe(0);
+    expect(second.updated).toBe(0);
+
+    // The store short-circuits on created === 0 && updated === 0, and the rows
+    // keep their original assertedAt + chain of custody (append-only, §2).
+    for (const row of first.evidence) {
+      const preserved = second.evidence.find((e) => e.id === row.id);
+      expect(preserved).toBe(row);
+    }
+  });
+
+  it("replaces a platform row only when the reference fact actually changed", () => {
+    const first = mergeVulnerabilityEvidence([], "vuln_test", "CVE-2024-3400");
+    const staleRows = first.evidence.map((row) =>
+      row.claimType === "known_exploited"
+        ? { ...row, claimValue: "outdated KEV description" }
+        : row
+    );
+
+    const merged = mergeVulnerabilityEvidence(staleRows, "vuln_test", "CVE-2024-3400");
+    expect(merged.created).toBe(0);
+    expect(merged.updated).toBe(1);
   });
 });
 
