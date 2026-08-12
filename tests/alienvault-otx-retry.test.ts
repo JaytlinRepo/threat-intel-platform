@@ -35,15 +35,32 @@ describe("alienvaultOtxAdapter — lookup retry", () => {
       false_positive: [],
       validation: [],
     };
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(Object.assign(new Error("aborted"), { name: "AbortError" }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(okBody), {
+    // Route by endpoint: /general aborts once then succeeds; the /malware
+    // associated-files backfill (fired in parallel for non-hash lookups) returns
+    // empty. Keyed on URL rather than call order so the parallel /malware fetch
+    // can't consume the abort meant for /general.
+    const generalCalls: string[] = [];
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/general")) {
+        generalCalls.push(url);
+        if (generalCalls.length === 1) {
+          return Promise.reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify(okBody), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          })
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ data: [] }), {
           status: 200,
           headers: { "content-type": "application/json" },
         })
       );
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await alienvaultOtxAdapter.pull({
@@ -56,7 +73,8 @@ describe("alienvaultOtxAdapter — lookup retry", () => {
       },
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // /general was retried exactly once after the abort.
+    expect(generalCalls).toHaveLength(2);
     expect(result.claims).toHaveLength(1);
     expect(result.claims[0]?.claimSummary).toContain("Emotet");
   });
