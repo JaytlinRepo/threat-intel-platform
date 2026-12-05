@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  NEWS_ALL_INTRO,
   NEWS_CATEGORIES,
   NEWS_PATH,
+  NEWS_TAB_INTROS,
+  NEWS_TABS,
   formatNewsCategory,
   formatNewsDate,
   getNewsPost,
   isNewsCategory,
   listNewsByCategory,
   listNewsPosts,
+  newsIndexHeading,
+  newsTabIntro,
 } from "@/lib/news/posts";
 
 describe("news posts catalog", () => {
@@ -75,8 +80,29 @@ describe("news posts catalog", () => {
     expect(formatNewsDate("2026-07-14")).toMatch(/Jul/);
     expect(formatNewsDate("2026-07-14")).toMatch(/14/);
     expect(formatNewsDate("2026-07-14")).toMatch(/2026/);
-    expect(formatNewsCategory("feature")).toBe("Feature");
-    expect(formatNewsCategory("walkthrough")).toBe("Walkthrough");
+    expect(formatNewsCategory("feature")).toBe("Features");
+    expect(formatNewsCategory("capability")).toBe("Capabilities");
+    expect(formatNewsCategory("walkthrough")).toBe("Walkthroughs");
+    expect(formatNewsCategory("direction")).toBe("Directions");
     expect(formatNewsCategory("blog")).toBe("Blog");
+  });
+
+  it("gives each tab its own intro, distinct from All", () => {
+    const intros = NEWS_TABS.map((tab) => newsTabIntro(tab));
+    expect(new Set(intros).size).toBe(NEWS_TABS.length);
+    expect(NEWS_ALL_INTRO).toMatch(/Features, capabilities, walkthroughs, and directions/);
+    for (const tab of NEWS_TABS) {
+      expect(NEWS_TAB_INTROS[tab].trim().length).toBeGreaterThan(20);
+      expect(NEWS_TAB_INTROS[tab]).not.toBe(NEWS_ALL_INTRO);
+    }
+  });
+
+  it("uses News as the All heading and the tab name on every other tab", () => {
+    expect(newsIndexHeading(null)).toBe("News");
+    expect(newsIndexHeading("blog")).toBe("Blog");
+    expect(newsIndexHeading("feature")).toBe("Features");
+    expect(newsIndexHeading("capability")).toBe("Capabilities");
+    expect(newsIndexHeading("walkthrough")).toBe("Walkthroughs");
+    expect(newsIndexHeading("direction")).toBe("Directions");
   });
 });

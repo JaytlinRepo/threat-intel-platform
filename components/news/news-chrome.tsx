@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowLeft, Shield } from "lucide-react";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
 import { LandingNav } from "@/components/landing/landing-nav";
-import { ContentWatermark } from "@/components/share/content-watermark";
 import { BRAND_NAME } from "@/lib/brand";
 import { productHref } from "@/lib/marketing/products";
 
@@ -35,9 +34,6 @@ export function NewsChrome({
             </div>
           ) : null}
           {children}
-          <div className="mt-auto">
-            <ContentWatermark />
-          </div>
           </div>
         </div>
       </div>

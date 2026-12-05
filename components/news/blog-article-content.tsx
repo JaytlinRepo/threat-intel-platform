@@ -1,4 +1,5 @@
 import { BlogArticleBody } from "@/components/news/blog-article-body";
+import { ContentWatermark } from "@/components/share/content-watermark";
 import { ShareBar } from "@/components/share/share-bar";
 import type { BlogPostView } from "@/lib/news/blog";
 import { formatNewsDate } from "@/lib/news/posts";
@@ -39,15 +40,6 @@ export function BlogArticleContent({
         {post.dek ? (
           <p className="text-[17px] leading-relaxed text-foreground/75">{post.dek}</p>
         ) : null}
-        {showShare ? (
-          <div className="pt-1">
-            <ShareBar
-              path={`/news/${post.slug}`}
-              title={post.title}
-              text={post.dek || post.title}
-            />
-          </div>
-        ) : null}
       </header>
 
       {coverUrl && !post.body.includes(coverUrl) ? (
@@ -63,6 +55,16 @@ export function BlogArticleContent({
       ) : null}
 
       <BlogArticleBody post={post} />
+      {showShare ? (
+        <div className="mt-10">
+          <ShareBar
+            path={`/news/${post.slug}`}
+            title={post.title}
+            text={post.dek || post.title}
+          />
+        </div>
+      ) : null}
+      <ContentWatermark />
     </>
   );
 }

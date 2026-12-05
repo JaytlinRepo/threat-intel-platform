@@ -3,31 +3,24 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { NewsCategoryTabs } from "@/components/news/news-category-tabs";
 import { NewsChrome } from "@/components/news/news-chrome";
-import { ShareBar } from "@/components/share/share-bar";
 import { BRAND_NAME } from "@/lib/brand";
 import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
 import { sessionCanPublishBlog } from "@/lib/news/blog";
 import { listNewsFeed } from "@/lib/news/feed";
 import {
+  NEWS_ALL_INTRO,
   formatNewsCategory,
   formatNewsDate,
   isNewsTab,
   newsArticleHref,
+  newsIndexHeading,
+  newsIndexHref,
+  newsTabIntro,
   type NewsTab,
 } from "@/lib/news/posts";
 import { cn } from "@/lib/utils";
 
-const NEWS_DESCRIPTION = `Features, capabilities, walkthroughs, direction, and blog from ${BRAND_NAME}.`;
-
-export const metadata: Metadata = {
-  metadataBase: shareMetadataBase(),
-  title: `News · ${BRAND_NAME}`,
-  description: NEWS_DESCRIPTION,
-  ...publicPageShareMetadata("/news", {
-    title: `News · ${BRAND_NAME}`,
-    description: NEWS_DESCRIPTION,
-  }),
-};
+const NEWS_DESCRIPTION = `Features, capabilities, walkthroughs, directions, and blog from ${BRAND_NAME}.`;
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +28,27 @@ function resolveTab(raw: string | string[] | undefined): NewsTab | null {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (!value || !isNewsTab(value)) return null;
   return value;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams?: { category?: string | string[] };
+}): Promise<Metadata> {
+  const category = resolveTab(searchParams?.category);
+  const heading = newsIndexHeading(category);
+  const description =
+    category === null ? NEWS_DESCRIPTION : newsTabIntro(category);
+  const path = newsIndexHref({ category });
+  return {
+    metadataBase: shareMetadataBase(),
+    title: `${heading} · ${BRAND_NAME}`,
+    description,
+    ...publicPageShareMetadata(path, {
+      title: `${heading} · ${BRAND_NAME}`,
+      description,
+    }),
+  };
 }
 
 function isFromDocs(raw: string | string[] | undefined): boolean {
@@ -53,6 +67,7 @@ export default async function NewsIndexPage({
   const canWrite = await sessionCanPublishBlog();
   const emptyCopy =
     category === "blog" ? "No posts yet." : "No posts in this category yet.";
+  const heading = newsIndexHeading(category);
 
   return (
     <NewsChrome fromDocs={fromDocs}>
@@ -62,21 +77,21 @@ export default async function NewsIndexPage({
             {BRAND_NAME}
           </p>
           <h1 className="text-[40px] font-medium leading-[1.02] tracking-[-0.025em] text-foreground md:text-[48px]">
-            News
+            {heading}
           </h1>
           <p className="text-[16px] leading-relaxed text-foreground/70">
-            Features, capabilities, walkthroughs, and direction — how the product works and how to
-            use it. Shipped-change notes live on{" "}
-            <Link href="/docs/releases" className="underline hover:text-foreground">
-              Releases
-            </Link>
-            .
+            {category === null ? (
+              <>
+                {NEWS_ALL_INTRO} Shipped-change notes live on{" "}
+                <Link href="/docs/releases" className="underline hover:text-foreground">
+                  Releases
+                </Link>
+                .
+              </>
+            ) : (
+              newsTabIntro(category)
+            )}
           </p>
-          <ShareBar
-            path="/news"
-            title={`News · ${BRAND_NAME}`}
-            text={NEWS_DESCRIPTION}
-          />
         </header>
 
         <div className="mt-10">

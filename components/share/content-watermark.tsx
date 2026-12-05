@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { BRAND_WORDMARK } from "@/lib/brand-constants";
 
-/** Small brand mark at the bottom of public reading cards (News, Docs). */
+/** Small brand mark at the end of a document or post — not page chrome. */
 export function ContentWatermark() {
   return (
     <p

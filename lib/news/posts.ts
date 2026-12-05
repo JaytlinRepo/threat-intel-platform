@@ -534,16 +534,42 @@ export function formatNewsDate(isoDate: string): string {
 export function formatNewsCategory(category: NewsTab): string {
   switch (category) {
     case "feature":
-      return "Feature";
+      return "Features";
     case "capability":
-      return "Capability";
+      return "Capabilities";
     case "walkthrough":
-      return "Walkthrough";
+      return "Walkthroughs";
     case "direction":
-      return "Direction";
+      return "Directions";
     case "blog":
       return "Blog";
   }
+}
+
+/** Index intro on All. Tab copy lives in NEWS_TAB_INTROS. */
+export const NEWS_ALL_INTRO =
+  "Features, capabilities, walkthroughs, and directions — how the product works and how to use it.";
+
+export const NEWS_TAB_INTROS: Record<NewsTab, string> = {
+  feature:
+    "What shipped as its own surface — Lookup, the agent, and the pieces you can open and use.",
+  capability:
+    "How the product reasons under a verdict — scoring, evidence, and what rises when something gets through.",
+  walkthrough:
+    "Worked examples and field notes — how to read a verdict, how we measured ourselves, and what those measurements found.",
+  direction:
+    "Where the product is headed: how scoring, evidence, and the analyst workflow should work — not a changelog.",
+  blog:
+    "Research projects and analysis from practitioners who do this work — the method, the evidence, and the conclusions they will put their name on.",
+};
+
+export function newsTabIntro(tab: NewsTab): string {
+  return NEWS_TAB_INTROS[tab];
+}
+
+/** Index heading: All stays News; every other tab uses its own name. */
+export function newsIndexHeading(tab: NewsTab | null): string {
+  return tab ? formatNewsCategory(tab) : "News";
 }
 
 /** Build `/news` with optional category filter and docs referrer. */

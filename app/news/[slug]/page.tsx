@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { ArrowLeft } from "lucide-react";
 import { NewsChrome } from "@/components/news/news-chrome";
+import { ContentWatermark } from "@/components/share/content-watermark";
 import { BlogArticlePage } from "@/components/news/blog-article-page";
 import { ShareBar } from "@/components/share/share-bar";
 import { authOptions } from "@/lib/auth/options";
@@ -143,13 +144,6 @@ export default async function NewsArticlePage({
             {post.title}
           </h1>
           <p className="text-[17px] leading-relaxed text-foreground/75">{post.dek}</p>
-          <div className="pt-1">
-            <ShareBar
-              path={`/news/${post.slug}`}
-              title={post.title}
-              text={post.dek}
-            />
-          </div>
         </header>
 
         {post.heroImage ? (
@@ -317,6 +311,15 @@ export default async function NewsArticlePage({
             ))}
           </p>
         ) : null}
+
+        <div className="mt-10">
+          <ShareBar
+            path={`/news/${post.slug}`}
+            title={post.title}
+            text={post.dek}
+          />
+        </div>
+        <ContentWatermark />
       </main>
     </NewsChrome>
   );

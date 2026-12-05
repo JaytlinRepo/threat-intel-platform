@@ -25,7 +25,7 @@ export function DocsChrome({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 flex-col px-4 pt-4 pb-8">
         <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-foreground/10 bg-background">
           <BrandAmbientWash heightClassName="h-[320px]" />
-          <div className="relative z-10 flex flex-1 flex-col">
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
           {showGuideTabs ? (
             <div className="border-b border-foreground/10">
               <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -35,21 +35,21 @@ export function DocsChrome({ children }: { children: React.ReactNode }) {
                   </span>
                   <DocsGuideTabs />
                 </div>
-                <div className="flex flex-col items-stretch gap-3 sm:ml-4 sm:items-end">
+                <div className="sm:ml-4">
                   <DocsSearchBar />
-                  <ShareBar
-                    path={pathname}
-                    title={sharePage?.title ?? `${BRAND_NAME} documentation`}
-                    text={sharePage?.dek}
-                  />
                 </div>
               </div>
             </div>
           ) : null}
           {children}
-          <div className="mt-auto">
-            <ContentWatermark />
+          <div className="mx-auto w-full max-w-6xl px-6 pt-4">
+            <ShareBar
+              path={pathname}
+              title={sharePage?.title ?? `${BRAND_NAME} documentation`}
+              text={sharePage?.dek}
+            />
           </div>
+          <ContentWatermark />
           </div>
         </div>
       </div>
