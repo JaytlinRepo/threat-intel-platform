@@ -2,12 +2,12 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { AccountNav } from "@/components/ide/account/account-nav";
 import { IdeAvatarMenu } from "@/components/ide/ide-avatar-menu";
 import { useLocale } from "@/components/i18n/locale-provider";
-import { BrandMarkButton } from "@/components/shell/brand-mark";
+import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { LegalGate } from "@/components/legal/legal-gate";
 import {
   LOOKUP_ACCOUNT_CONNECTIONS_PATH,
@@ -45,7 +45,6 @@ function accountPageDescription(pathname: string, t: (key: string) => string): s
 export default function AccountLayout({ children }: { children: ReactNode }) {
   const { t } = useLocale();
   const pathname = usePathname();
-  const router = useRouter();
   const pageDescription = accountPageDescription(pathname, t);
 
   return (
@@ -53,7 +52,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
       <LegalGate />
       <div className="flex h-screen flex-col overflow-hidden bg-transparent text-foreground">
         <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-foreground/10 px-4 md:px-6">
-          <BrandMarkButton onClick={() => router.push(LOOKUP_HOME_PATH)} />
+          <BrandMarkLink href="/" />
           <IdeAvatarMenu />
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">

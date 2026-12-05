@@ -703,6 +703,11 @@ export interface User {
    * open enterprise demo personas even if DEMO_LOGIN_ENABLED=0.
    */
   canAccessDemoLogin?: boolean;
+  /**
+   * When true, this user may write and publish on the public News Blog tab.
+   * Independent of Role — tenant Admin does not imply write.
+   */
+  canPublishBlog?: boolean;
   qualityScore?: number; // §6.6
   overrideRate?: number;
   /** When consortium hub is enabled: hub operators see cross-partner rollups;

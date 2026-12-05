@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { SiteAtmosphere } from "@/components/shell/site-atmosphere";
 import { ThemeProvider } from "@/components/shell/theme-provider";
 import { BRAND_NAME } from "@/lib/brand";
@@ -38,9 +39,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteAtmosphere />
         <div className="relative z-10">
           <AuthProvider>
-            <ThemeProvider>
-              <TooltipProvider delayDuration={150}>{children}</TooltipProvider>
-            </ThemeProvider>
+            <LocaleProvider>
+              <ThemeProvider>
+                <TooltipProvider delayDuration={150}>{children}</TooltipProvider>
+              </ThemeProvider>
+            </LocaleProvider>
           </AuthProvider>
         </div>
       </body>

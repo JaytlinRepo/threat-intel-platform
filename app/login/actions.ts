@@ -9,6 +9,7 @@ import {
   buildLookupLoginUrl,
   resolvePostLoginPath,
 } from "@/lib/lookup-product";
+import { MFA_PATH, sessionNeedsInAppMfa } from "@/lib/auth/mfa-required";
 
 /**
  * Server-side post-login destination.
@@ -31,6 +32,16 @@ export async function resolveAuthenticatedHomeAction(
       null
     );
     productKind = profile?.productKind;
+  }
+
+  if (
+    sessionNeedsInAppMfa({
+      userId: session.userId,
+      mfaSatisfied: session.mfaSatisfied,
+      productKind,
+    })
+  ) {
+    return MFA_PATH;
   }
 
   const dest = resolvePostLoginPath(callbackUrl, productKind, session.userId);

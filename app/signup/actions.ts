@@ -6,6 +6,7 @@ import {
   resendPendingSignupEmail,
   resendPendingSignupPhone,
 } from "@/lib/ide/pending-signup";
+import { publicAuthErrorMessage } from "@/lib/auth/action-error";
 import {
   ideSignupEnabled,
   signUpIdeAccount,
@@ -25,9 +26,13 @@ export async function signUpAction(input: IdeSignupInput): Promise<SignUpActionR
     const data = await signUpIdeAccount(input);
     return { ok: true, data };
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/too many clients|database connections/i.test(message)) {
+      return { ok: false, error: publicAuthErrorMessage(error) };
+    }
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Signup failed. Try again.",
+      error: message || "Signup failed. Try again.",
     };
   }
 }

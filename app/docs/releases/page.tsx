@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND_NAME } from "@/lib/brand";
+import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
 import {
   formatReleaseDate,
   listDocsReleases,
@@ -8,9 +9,16 @@ import {
 import { LOOKUP_PRODUCT_NAME } from "@/lib/lookup-product";
 import { BRAND_CARD_WASH_BG_CLASS } from "@/components/design-system/brand-surface";
 
+const RELEASES_DESCRIPTION = `What's new in ${BRAND_NAME} ${LOOKUP_PRODUCT_NAME} — shipped features and product changes.`;
+
 export const metadata: Metadata = {
+  metadataBase: shareMetadataBase(),
   title: `Releases · ${LOOKUP_PRODUCT_NAME} · ${BRAND_NAME}`,
-  description: `What's new in ${BRAND_NAME} ${LOOKUP_PRODUCT_NAME} — shipped features and product changes.`,
+  description: RELEASES_DESCRIPTION,
+  ...publicPageShareMetadata("/docs/releases", {
+    title: `Releases · ${LOOKUP_PRODUCT_NAME}`,
+    description: RELEASES_DESCRIPTION,
+  }),
 };
 
 export default function DocsReleasesPage() {

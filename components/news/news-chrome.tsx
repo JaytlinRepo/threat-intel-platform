@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Shield } from "lucide-react";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
 import { LandingNav } from "@/components/landing/landing-nav";
+import { ContentWatermark } from "@/components/share/content-watermark";
 import { BRAND_NAME } from "@/lib/brand";
 import { productHref } from "@/lib/marketing/products";
 
@@ -14,11 +15,12 @@ export function NewsChrome({
   fromDocs?: boolean;
 }) {
   return (
-    <div className="min-h-screen bg-transparent text-foreground">
+    <div className="flex min-h-screen flex-col bg-transparent text-foreground">
       <LandingNav />
-      <div className="px-4 pt-4 pb-8">
-        <div className="relative isolate overflow-hidden rounded-[24px] border border-foreground/10 bg-background">
+      <div className="flex flex-1 flex-col px-4 pt-4 pb-8">
+        <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-foreground/10 bg-background">
           <BrandAmbientWash heightClassName="h-[320px]" />
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
           {fromDocs ? (
             <div className="border-b border-foreground/10">
               <div className="mx-auto max-w-6xl px-6 py-3">
@@ -33,10 +35,14 @@ export function NewsChrome({
             </div>
           ) : null}
           {children}
+          <div className="mt-auto">
+            <ContentWatermark />
+          </div>
+          </div>
         </div>
       </div>
 
-      <footer className="border-t border-foreground/10">
+      <footer className="mt-auto border-t border-foreground/10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12 text-[13px] text-foreground/70">
           <Link href="/" className="flex items-center gap-2">
             <Shield className="h-3.5 w-3.5 text-foreground" />

@@ -17,6 +17,7 @@ import { PLATFORM_OAUTH_AUTHORIZE_PATH } from "@/lib/platform/oauth/config";
 import { enterpriseUiAllowedForUser } from "@/lib/enterprise-app-enabled";
 import { desktopDownloadsEnabled } from "@/lib/desktop/downloads-enabled";
 import { applySecurityHeaders } from "@/lib/security/response-headers";
+import { MFA_PATH, sessionNeedsInAppMfa } from "@/lib/auth/mfa-required";
 import {
   requireSessionForSensitiveRoutes,
   strictDataSecurityEnabled,
@@ -239,6 +240,18 @@ export async function middleware(request: NextRequest) {
       const login = new URL("/login", request.url);
       login.searchParams.set("callbackUrl", loginCallbackTarget(request));
       return withSecurityHeaders(request, NextResponse.redirect(login));
+    }
+    if (
+      sessionNeedsInAppMfa({
+        userId: sessionUserId,
+        mfaSatisfied: token.mfaSatisfied === true,
+        productKind,
+      })
+    ) {
+      return withSecurityHeaders(
+        request,
+        NextResponse.redirect(new URL(MFA_PATH, request.url))
+      );
     }
     return withSecurityHeaders(
       request,

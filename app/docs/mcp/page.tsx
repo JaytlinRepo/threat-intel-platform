@@ -2,12 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LookupMcpGuideSection } from "@/components/docs/lookup-mcp-guide-section";
 import { BRAND_NAME } from "@/lib/brand";
+import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
 import { LOOKUP_PRODUCT_NAME } from "@/lib/lookup-product";
 import { BRAND_CARD_WASH_BG_CLASS } from "@/components/design-system/brand-surface";
 
+const MCP_DESCRIPTION = `Connect remote MCP clients to ${LOOKUP_PRODUCT_NAME} — authorization, tools, quotas, and setup.`;
+
 export const metadata: Metadata = {
+  metadataBase: shareMetadataBase(),
   title: `Remote MCP · ${LOOKUP_PRODUCT_NAME} · ${BRAND_NAME}`,
-  description: `Connect remote MCP clients to ${LOOKUP_PRODUCT_NAME} — authorization, tools, quotas, and setup.`,
+  description: MCP_DESCRIPTION,
+  ...publicPageShareMetadata("/docs/mcp", {
+    title: `Remote MCP · ${LOOKUP_PRODUCT_NAME}`,
+    description: MCP_DESCRIPTION,
+  }),
 };
 
 const TOC = [

@@ -60,6 +60,26 @@ export function isLookupCallbackUrl(callbackUrl: string): boolean {
   return path === LOOKUP_HOME_PATH || path.startsWith(`${LOOKUP_HOME_PATH}/`);
 }
 
+/** Marketing / docs / news — signed-in users may stay here instead of bouncing to Lookup. */
+const PUBLIC_SITE_PREFIXES = [
+  "/news",
+  "/docs",
+  "/pricing",
+  "/contact",
+  "/product",
+  "/legal",
+  "/review",
+] as const;
+
+export function isPublicSitePath(callbackUrl: string): boolean {
+  if (!isSafeRelativeCallbackPath(callbackUrl)) return false;
+  const path = callbackUrl.split("?")[0] ?? callbackUrl;
+  if (path === "/") return true;
+  return PUBLIC_SITE_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`)
+  );
+}
+
 const ENTERPRISE_HOME_PATH = "/home";
 
 const ENTERPRISE_APP_PREFIXES = [
@@ -89,6 +109,15 @@ export type ProductKind = "analyst_ide" | "enterprise";
  * enterprise tenants to the platform. Returns null when productKind is unknown
  * so callers do not invent a surface.
  */
+function postLoginDestination(
+  callbackUrl: string | null | undefined,
+  fallback: string
+): string {
+  const callback = sanitizeAppCallbackUrl(callbackUrl, fallback);
+  if (isLookupCallbackUrl(callback) || isPublicSitePath(callback)) return callback;
+  return fallback;
+}
+
 export function resolvePostLoginPath(
   callbackUrl: string | null | undefined,
   productKind: string | null | undefined,
@@ -98,18 +127,17 @@ export function resolvePostLoginPath(
   // seed personas switched in by a flagged Lookup tester.
   if (!enterpriseAppEnabled() && !enterpriseUiAllowedForUser(userId)) {
     if (productKind === "analyst_ide" || productKind === "enterprise") {
-      const callback = sanitizeAppCallbackUrl(callbackUrl, LOOKUP_HOME_PATH);
-      return isLookupCallbackUrl(callback) ? callback : LOOKUP_HOME_PATH;
+      return postLoginDestination(callbackUrl, LOOKUP_HOME_PATH);
     }
     return null;
   }
 
   if (productKind === "analyst_ide") {
-    const callback = sanitizeAppCallbackUrl(callbackUrl, LOOKUP_HOME_PATH);
-    return isLookupCallbackUrl(callback) ? callback : LOOKUP_HOME_PATH;
+    return postLoginDestination(callbackUrl, LOOKUP_HOME_PATH);
   }
   if (productKind === "enterprise") {
     const callback = sanitizeAppCallbackUrl(callbackUrl, ENTERPRISE_HOME_PATH);
+    if (isPublicSitePath(callback)) return callback;
     if (isLookupCallbackUrl(callback)) return ENTERPRISE_HOME_PATH;
     if (isEnterpriseAppPath(callback)) return callback;
     return ENTERPRISE_HOME_PATH;

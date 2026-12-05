@@ -23,6 +23,8 @@ import type { UsageSummary } from "@/lib/ide/usage-math";
 import {
   LOOKUP_ACCOUNT_PATH,
   LOOKUP_ACCOUNT_SETTINGS_PATH,
+  LOOKUP_HOME_PATH,
+  LOOKUP_PRODUCT_NAME,
   buildLookupLoginUrl,
 } from "@/lib/lookup-product";
 import {
@@ -195,6 +197,14 @@ export function IdeAvatarMenu() {
             <UsageMeterCompact summary={usage.summary} />
           </div>
         )}
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem asChild>
+          <Link href={LOOKUP_HOME_PATH} className="text-[15px]">
+            {LOOKUP_PRODUCT_NAME}
+          </Link>
+        </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 

@@ -139,6 +139,17 @@ describe("generateIndicatorBriefWithAzure — grounding retry", () => {
     expect(brief).not.toBeNull();
   });
 
+  it("retries after a thrown Azure error and returns the next grounded draft", async () => {
+    completeForTask
+      .mockRejectedValueOnce(new Error("Azure OpenAI 400: temperature is not supported"))
+      .mockResolvedValueOnce({ content: GROUNDED_DRAFT });
+
+    const brief = await generateIndicatorBriefWithAzure(briefCtx());
+
+    expect(completeForTask).toHaveBeenCalledTimes(2);
+    expect(brief).not.toBeNull();
+  });
+
   it("feeds the rejected draft and its violations into the corrective retry", async () => {
     completeForTask
       .mockResolvedValueOnce({ content: UNGROUNDED_DRAFT })

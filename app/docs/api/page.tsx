@@ -13,6 +13,7 @@ import {
   type DeveloperApiEndpoint,
 } from "@/lib/api/developer-catalog";
 import { BRAND_NAME } from "@/lib/brand";
+import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
 import { BRAND_CARD_WASH_BG_CLASS } from "@/components/design-system/brand-surface";
 import {
   OEM_FEATURES,
@@ -22,9 +23,16 @@ import {
 
 const OEM_PLAN_ORDER: OemPlan[] = ["developer", "build", "volume", "oem"];
 
+const API_DESCRIPTION = `REST API v1 reference for ${BRAND_NAME} — authentication, endpoints, and Python requests mock examples.`;
+
 export const metadata: Metadata = {
+  metadataBase: shareMetadataBase(),
   title: `API v1 · Developer docs · ${BRAND_NAME}`,
-  description: `REST API v1 reference for ${BRAND_NAME} — authentication, endpoints, and Python requests mock examples.`,
+  description: API_DESCRIPTION,
+  ...publicPageShareMetadata("/docs/api", {
+    title: `API v1 · Developer docs`,
+    description: API_DESCRIPTION,
+  }),
 };
 
 const TOC = [

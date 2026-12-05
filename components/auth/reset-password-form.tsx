@@ -21,6 +21,7 @@ import {
   resetPasswordByEmailAction,
   resetPasswordByPhoneAction,
 } from "@/app/login/forgot-password/actions";
+import { isAuthActionFailure } from "@/lib/auth/action-error";
 
 export function ResetPasswordForm() {
   const router = useRouter();
@@ -65,6 +66,10 @@ export function ResetPasswordForm() {
       const result = isPhoneFlow
         ? await resetPasswordByPhoneAction(pendingToken, phoneCode, password, confirmPassword)
         : await resetPasswordByEmailAction(emailToken, password, confirmPassword);
+      if (isAuthActionFailure(result)) {
+        setMessage(result.error);
+        return;
+      }
 
       sessionStorage.removeItem("lookup_reset_dev_phone");
       sessionStorage.removeItem("lookup_reset_dev_email");
@@ -81,6 +86,10 @@ export function ResetPasswordForm() {
     setBusy(true);
     try {
       const result = await resendPasswordResetPhoneAction(pendingToken);
+      if (isAuthActionFailure(result)) {
+        setMessage(result.error);
+        return;
+      }
       setMessage("New verification code sent — your previous code no longer works.");
       if (result.devCode) {
         setDevPhoneCode(result.devCode);

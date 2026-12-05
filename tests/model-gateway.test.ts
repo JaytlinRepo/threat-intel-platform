@@ -20,7 +20,7 @@ describe("task profiles", () => {
 
   it("defines profiles for every bounded task", () => {
     expect(TASK_PROFILES["search.interpret.entity"]).toBeDefined();
-    expect(TASK_PROFILES["brief.synthesize"].maxTokens).toBe(800);
+    expect(TASK_PROFILES["brief.synthesize"].maxTokens).toBe(2500);
   });
 });
 

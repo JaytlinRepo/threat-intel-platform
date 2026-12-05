@@ -9,7 +9,12 @@ import { passwordLoginEnabled } from "@/lib/auth/password-login-enabled";
 export const dynamic = "force-dynamic";
 
 export default async function ForgotPasswordPage() {
-  const session = await getServerSession(authOptions);
+  let session = null;
+  try {
+    session = await getServerSession(authOptions);
+  } catch (error) {
+    console.error("[Auth] forgot-password session read failed:", error);
+  }
   if (session?.userId) {
     redirect(await resolveAuthenticatedHomeAction());
   }

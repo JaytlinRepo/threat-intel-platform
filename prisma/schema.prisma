@@ -122,6 +122,9 @@ model User {
   canSubmitIndicators     Boolean   @default(false)
   /// When true (and DEMO_LOGIN_USER_FLAGS=1), this user may open enterprise demo personas on prod even if DEMO_LOGIN_ENABLED=0.
   canAccessDemoLogin      Boolean   @default(false)
+  /// When true, this user may write and publish on the public News Blog tab.
+  /// Independent of Role — tenant Admin does not imply write. Granted via scripts/set-user-blogger.ts.
+  canPublishBlog          Boolean   @default(false)
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
 
@@ -134,6 +137,8 @@ model User {
   lookupAnalyticsEvents   LookupAnalyticsEvent[]
   emailVerificationTokens EmailVerificationToken[]
   phoneVerificationTokens PhoneVerificationToken[]
+  totpCredential          TotpCredential?
+  totpRecoveryCodes       TotpRecoveryCode[]
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -245,6 +250,55 @@ model PhoneVerificationToken {
 
   @@index([userId])
   @@index([tokenHash])
+}
+
+/// Authenticator TOTP for local password sign-in. Enrolled when enrolledAt is set.
+model TotpCredential {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  tenantId         String
+  secretCiphertext String
+  enrolledAt       DateTime?
+  lastUsedStep     Int?
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model TotpRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  tenantId  String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@index([codeHash])
+}
+
+/// Pre-session password+MFA challenge. No RLS — looked up by publicToken like PasswordResetRequest.
+model MfaLoginChallenge {
+  id                  String    @id @default(cuid())
+  userId              String    @unique
+  publicToken         String    @unique
+  tenantId            String
+  channel             String
+  phoneTokenHash      String?
+  phoneTokenExpiresAt DateTime?
+  loginTokenHash      String?
+  loginTokenExpiresAt DateTime?
+  expiresAt           DateTime
+  attempts            Int       @default(0)
+  completedAt         DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([loginTokenHash])
+  @@index([expiresAt])
 }
 
 /// Lookup self-serve signup held until email or phone is verified — no User/Tenant yet.
@@ -1240,4 +1294,36 @@ model OemVerdictOutcome {
 
   @@index([tenantId, verdictId])
   @@index([verdictId, reportedAt])
+}
+
+/// Platform-global marketing blog (public `/news` Blog tab). No tenant RLS —
+/// this is Intellescope content, not tenant CTI data.
+model BlogPost {
+  id           String      @id @default(cuid())
+  slug         String      @unique
+  title        String
+  dek          String      @default("")
+  body         String      @db.Text
+  coverAssetId String?
+  authorUserId String
+  authorName   String
+  publishedAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  assets       BlogAsset[]
+
+  @@index([publishedAt])
+  @@index([authorUserId])
+}
+
+model BlogAsset {
+  id          String   @id @default(cuid())
+  postId      String
+  contentType String
+  bytes       Bytes
+  alt         String   @default("")
+  createdAt   DateTime @default(now())
+  post        BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
 }

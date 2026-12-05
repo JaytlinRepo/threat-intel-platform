@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   AzureOpenAiRateLimitError,
   azureChatCompletion,
+  buildAzureResponsesRequestBody,
   isAzureSonnetConfigured,
+  modelAcceptsTemperature,
   readAzureSonnetDeployment,
   resolveAzureResponsesUrl,
   toResponsesInputItems,
@@ -134,5 +136,25 @@ describe("unwrapModelText", () => {
   it("strips markdown json fences Claude returns under json_object", () => {
     expect(unwrapModelText('```json\n{"ok":true}\n```')).toBe('{"ok":true}');
     expect(unwrapModelText('{"ok":true}')).toBe('{"ok":true}');
+  });
+});
+
+describe("Claude temperature handling", () => {
+  it("omits temperature for Claude / Sonnet deployments", () => {
+    expect(modelAcceptsTemperature("claude-sonnet-4-6")).toBe(false);
+    expect(modelAcceptsTemperature("gpt-4.1-mini")).toBe(true);
+    const claudeBody = buildAzureResponsesRequestBody(
+      "claude-sonnet-4-6",
+      [{ role: "user", content: "ping" }],
+      { temperature: 0.3, maxTokens: 800, jsonObject: true }
+    );
+    expect(claudeBody).not.toHaveProperty("temperature");
+    expect(claudeBody.max_output_tokens).toBe(800);
+    const gptBody = buildAzureResponsesRequestBody(
+      "gpt-4.1-mini",
+      [{ role: "user", content: "ping" }],
+      { temperature: 0.3, maxTokens: 800 }
+    );
+    expect(gptBody.temperature).toBe(0.3);
   });
 });

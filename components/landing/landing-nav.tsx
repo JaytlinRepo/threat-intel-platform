@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { IdeAvatarMenu } from "@/components/ide/ide-avatar-menu";
 import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { buildLookupLoginUrl } from "@/lib/lookup-product";
@@ -88,12 +90,7 @@ export function LandingNav() {
         >
           Contact
         </Link>
-        <Link
-          href={buildLookupLoginUrl()}
-          className="hidden items-center text-[15px] font-medium text-foreground/75 transition-colors hover:text-foreground md:inline-flex"
-        >
-          Sign In
-        </Link>
+        <LandingSignInLink />
         <a
           href="/#demo"
           className="inline-flex items-center gap-2 rounded-full border border-foreground/35 bg-transparent px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/70"
@@ -101,9 +98,29 @@ export function LandingNav() {
           <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
           Get Demo
         </a>
+        <LandingAccountMenu />
       </div>
     </header>
   );
+}
+
+function LandingSignInLink() {
+  const { status } = useSession();
+  if (status !== "unauthenticated") return null;
+  return (
+    <Link
+      href={buildLookupLoginUrl()}
+      className="hidden items-center text-[15px] font-medium text-foreground/75 transition-colors hover:text-foreground md:inline-flex"
+    >
+      Sign In
+    </Link>
+  );
+}
+
+function LandingAccountMenu() {
+  const { status } = useSession();
+  if (status !== "authenticated") return null;
+  return <IdeAvatarMenu />;
 }
 
 function NavItem({ label, href }: { label: string; href: string }) {

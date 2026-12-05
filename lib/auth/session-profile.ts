@@ -9,6 +9,7 @@ export interface SessionProfile {
   idePlan: IdePlan;
   emailVerified: boolean;
   canAccessDemoLogin: boolean;
+  canPublishBlog: boolean;
   role: Role;
   tenantId: string;
 }
@@ -23,6 +24,7 @@ export async function loadSessionProfile(userId: string): Promise<SessionProfile
         emailVerifiedAt: true,
         phoneVerifiedAt: true,
         canAccessDemoLogin: true,
+        canPublishBlog: true,
         tenant: { select: { productKind: true, idePlan: true } },
       },
     });
@@ -33,6 +35,7 @@ export async function loadSessionProfile(userId: string): Promise<SessionProfile
       // Session field name is historical — true when email OR phone is verified.
       emailVerified: isLookupAccountVerified(row),
       canAccessDemoLogin: row.canAccessDemoLogin === true,
+      canPublishBlog: row.canPublishBlog === true,
       role: row.role as Role,
       tenantId: row.tenantId,
     };

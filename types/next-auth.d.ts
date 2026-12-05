@@ -12,6 +12,8 @@ declare module "next-auth" {
     idePlan?: IdePlan;
     emailVerified?: boolean;
     canAccessDemoLogin?: boolean;
+    canPublishBlog?: boolean;
+    mfaSatisfied?: boolean;
   }
 }
 
@@ -24,5 +26,7 @@ declare module "next-auth/jwt" {
     idePlan?: IdePlan;
     emailVerified?: boolean;
     canAccessDemoLogin?: boolean;
+    canPublishBlog?: boolean;
+    mfaSatisfied?: boolean;
   }
 }

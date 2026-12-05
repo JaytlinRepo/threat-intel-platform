@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { BRAND_NAME } from "@/lib/brand";
+import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
 import {
   LOOKUP_PRODUCT_NAME,
   LOOKUP_TAGLINE,
@@ -11,9 +12,16 @@ import {
 import { cn } from "@/lib/utils";
 import { BRAND_CARD_WASH_BG_CLASS } from "@/components/design-system/brand-surface";
 
+const DOCS_DESCRIPTION = `How to use ${BRAND_NAME} ${LOOKUP_PRODUCT_NAME} end to end — sign up, research indicators, reports, and account settings.`;
+
 export const metadata: Metadata = {
+  metadataBase: shareMetadataBase(),
   title: `Documentation · ${LOOKUP_PRODUCT_NAME} · ${BRAND_NAME}`,
-  description: `How to use ${BRAND_NAME} ${LOOKUP_PRODUCT_NAME} end to end — sign up, research indicators, reports, and account settings.`,
+  description: DOCS_DESCRIPTION,
+  ...publicPageShareMetadata("/docs", {
+    title: `Documentation · ${LOOKUP_PRODUCT_NAME}`,
+    description: DOCS_DESCRIPTION,
+  }),
 };
 
 const TOC = [

@@ -1,11 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { PanelLeft } from "lucide-react";
 import { useLocale } from "@/components/i18n/locale-provider";
-import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
-import { BrandMarkButton } from "@/components/shell/brand-mark";
-import { useIdeLookup } from "@/components/ide/ide-lookup-context";
+import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { IdeAvatarMenu } from "@/components/ide/ide-avatar-menu";
 import { LegalGate } from "@/components/legal/legal-gate";
 import { IdePanelLayoutProvider, useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
@@ -15,22 +12,12 @@ import { EntityOverlayProvider } from "@/components/shell/entity-overlay";
 import { LookupAnalyticsProvider } from "@/components/ide/lookup-analytics-provider";
 
 function IdeAppShellHeader() {
-  const lookup = useIdeLookup();
-  const router = useRouter();
   const { historyOpen, toggleHistoryOpen } = useIdePanelLayout();
   const { t } = useLocale();
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-foreground/10 px-4 md:px-6">
-      <BrandMarkButton
-        onClick={() => {
-          if (lookup) {
-            lookup.showHome();
-          } else {
-            router.push(LOOKUP_HOME_PATH);
-          }
-        }}
-      />
+      <BrandMarkLink href="/" />
       <IdeTopNavSearch />
       <div className="flex shrink-0 items-center gap-2">
         <IdePanelToggleButton

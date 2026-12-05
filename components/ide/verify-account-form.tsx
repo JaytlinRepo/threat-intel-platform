@@ -18,6 +18,9 @@ import {
   LOOKUP_HOME_PATH,
   buildLookupLoginUrl,
 } from "@/lib/lookup-product";
+import { DEFAULT_CALLING_ISO } from "@/lib/auth/calling-codes";
+import { composeE164 } from "@/lib/auth/phone";
+import { PhoneNumberFields } from "@/components/auth/phone-number-fields";
 
 export function VerifyAccountForm() {
   const router = useRouter();
@@ -29,6 +32,7 @@ export function VerifyAccountForm() {
   const [devPhoneCode, setDevPhoneCode] = useState<string | null>(null);
   const [phoneCode, setPhoneCode] = useState("");
   const [phoneDraft, setPhoneDraft] = useState("");
+  const [phoneCountryIso, setPhoneCountryIso] = useState(DEFAULT_CALLING_ISO);
   const [maskedPhone, setMaskedPhone] = useState<string | null>(null);
   const [hasPhone, setHasPhone] = useState(false);
   const [statusLoaded, setStatusLoaded] = useState(false);
@@ -128,7 +132,9 @@ export function VerifyAccountForm() {
     setBusy(true);
     setMessage(null);
     try {
-      const result = await ideSetPhoneAndSendOtpAction(phoneDraft.trim());
+      const result = await ideSetPhoneAndSendOtpAction(
+        composeE164(phoneCountryIso, phoneDraft)
+      );
       setHasPhone(true);
       setMaskedPhone(result.maskedPhone);
       if (result.devCode) setDevPhoneCode(result.devCode);
@@ -218,18 +224,15 @@ export function VerifyAccountForm() {
 
           {!hasPhone ? (
             <>
-              <p className="mt-2 text-[14px] text-foreground/75">
-                Include country code, e.g. +1 555 123 4567.
-              </p>
               <form className="mt-4 space-y-3" onSubmit={submitPhoneNumber}>
-                <input
-                  type="tel"
-                  autoComplete="tel"
-                  required
-                  placeholder="+1 555 123 4567"
-                  value={phoneDraft}
-                  onChange={(e) => setPhoneDraft(e.target.value)}
-                  className="w-full rounded-md border border-foreground/10 bg-card px-3 py-2.5 text-[15px] text-foreground outline-none focus:border-foreground/30"
+                <PhoneNumberFields
+                  id="verify-phone"
+                  variant="plain"
+                  countryIso={phoneCountryIso}
+                  onCountryIsoChange={setPhoneCountryIso}
+                  nationalNumber={phoneDraft}
+                  onNationalNumberChange={setPhoneDraft}
+                  disabled={busy}
                 />
                 <button
                   type="submit"

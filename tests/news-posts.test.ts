@@ -68,6 +68,7 @@ describe("news posts catalog", () => {
 
     expect(isNewsCategory("walkthrough")).toBe(true);
     expect(isNewsCategory("changelog")).toBe(false);
+    expect(isNewsCategory("blog")).toBe(false);
   });
 
   it("formats dates in UTC and category labels", () => {
@@ -76,5 +77,6 @@ describe("news posts catalog", () => {
     expect(formatNewsDate("2026-07-14")).toMatch(/2026/);
     expect(formatNewsCategory("feature")).toBe("Feature");
     expect(formatNewsCategory("walkthrough")).toBe("Walkthrough");
+    expect(formatNewsCategory("blog")).toBe("Blog");
   });
 });

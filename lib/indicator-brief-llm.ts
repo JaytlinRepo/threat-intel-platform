@@ -173,6 +173,7 @@ export async function generateIndicatorBriefWithAzure(
     } catch (error) {
       if (isBriefGenerationAborted(error)) throw error;
       console.error("[indicator-brief-llm] Azure synthesis failed:", error);
+      if (attempt < MAX_ATTEMPTS) continue;
       return null;
     }
   }

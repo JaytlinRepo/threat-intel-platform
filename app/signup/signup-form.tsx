@@ -25,6 +25,9 @@ import {
 import { IDE_PLAN_LABEL, IDE_PLAN_SUMMARY, type IdePlan } from "@/lib/ide/plans";
 import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
 import { loginErrorMessage } from "@/lib/auth/login-errors";
+import { DEFAULT_CALLING_ISO } from "@/lib/auth/calling-codes";
+import { composeE164 } from "@/lib/auth/phone";
+import { PhoneNumberFields } from "@/components/auth/phone-number-fields";
 import {
   signInWithOAuthRedirect,
   type LookupOAuthProvider,
@@ -48,6 +51,7 @@ export function SignupForm({
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneCountryIso, setPhoneCountryIso] = useState(DEFAULT_CALLING_ISO);
   const [password, setPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [plan, setPlan] = useState<IdePlan>("free");
@@ -78,7 +82,7 @@ export function SignupForm({
       const outcome = await signUpAction({
         fullName: fullName.trim(),
         email: email.trim(),
-        phone: phone.trim(),
+        phone: composeE164(phoneCountryIso, phone),
         password,
         acceptedTerms,
         plan,
@@ -297,23 +301,14 @@ export function SignupForm({
             className={AUTH_INPUT_CLASS}
           />
         </AuthField>
-        <AuthField
-          label="Phone"
-          htmlFor="signup-phone"
-          required
-          hint="Include country code, e.g. +1 555 123 4567."
-        >
-          <input
-            id="signup-phone"
-            type="tel"
-            autoComplete="tel"
-            required
-            placeholder="Fill in your phone…"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className={AUTH_INPUT_CLASS}
-          />
-        </AuthField>
+        <PhoneNumberFields
+          id="signup-phone"
+          countryIso={phoneCountryIso}
+          onCountryIsoChange={setPhoneCountryIso}
+          nationalNumber={phone}
+          onNationalNumberChange={setPhone}
+          disabled={busy}
+        />
         <AuthField
           label="Password"
           htmlFor="signup-password"

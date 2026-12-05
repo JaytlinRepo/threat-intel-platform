@@ -3,26 +3,37 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { NewsCategoryTabs } from "@/components/news/news-category-tabs";
 import { NewsChrome } from "@/components/news/news-chrome";
+import { ShareBar } from "@/components/share/share-bar";
 import { BRAND_NAME } from "@/lib/brand";
+import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
+import { sessionCanPublishBlog } from "@/lib/news/blog";
+import { listNewsFeed } from "@/lib/news/feed";
 import {
   formatNewsCategory,
   formatNewsDate,
-  isNewsCategory,
-  listNewsByCategory,
-  listNewsPosts,
+  isNewsTab,
   newsArticleHref,
-  type NewsCategory,
+  type NewsTab,
 } from "@/lib/news/posts";
 import { cn } from "@/lib/utils";
 
+const NEWS_DESCRIPTION = `Features, capabilities, walkthroughs, direction, and blog from ${BRAND_NAME}.`;
+
 export const metadata: Metadata = {
+  metadataBase: shareMetadataBase(),
   title: `News · ${BRAND_NAME}`,
-  description: `Features, capabilities, walkthroughs, and product direction from ${BRAND_NAME}.`,
+  description: NEWS_DESCRIPTION,
+  ...publicPageShareMetadata("/news", {
+    title: `News · ${BRAND_NAME}`,
+    description: NEWS_DESCRIPTION,
+  }),
 };
 
-function resolveCategory(raw: string | string[] | undefined): NewsCategory | null {
+export const dynamic = "force-dynamic";
+
+function resolveTab(raw: string | string[] | undefined): NewsTab | null {
   const value = Array.isArray(raw) ? raw[0] : raw;
-  if (!value || !isNewsCategory(value)) return null;
+  if (!value || !isNewsTab(value)) return null;
   return value;
 }
 
@@ -31,14 +42,17 @@ function isFromDocs(raw: string | string[] | undefined): boolean {
   return value === "docs";
 }
 
-export default function NewsIndexPage({
+export default async function NewsIndexPage({
   searchParams,
 }: {
   searchParams?: { category?: string | string[]; from?: string | string[] };
 }) {
-  const category = resolveCategory(searchParams?.category);
+  const category = resolveTab(searchParams?.category);
   const fromDocs = isFromDocs(searchParams?.from);
-  const posts = category ? listNewsByCategory(category) : listNewsPosts();
+  const posts = await listNewsFeed(category);
+  const canWrite = await sessionCanPublishBlog();
+  const emptyCopy =
+    category === "blog" ? "No posts yet." : "No posts in this category yet.";
 
   return (
     <NewsChrome fromDocs={fromDocs}>
@@ -58,15 +72,24 @@ export default function NewsIndexPage({
             </Link>
             .
           </p>
+          <ShareBar
+            path="/news"
+            title={`News · ${BRAND_NAME}`}
+            text={NEWS_DESCRIPTION}
+          />
         </header>
 
         <div className="mt-10">
-          <NewsCategoryTabs category={category} fromDocs={fromDocs} />
+          <NewsCategoryTabs
+            category={category}
+            fromDocs={fromDocs}
+            canWrite={canWrite}
+          />
         </div>
 
         <ul className="mt-8 space-y-3">
           {posts.map((post) => (
-            <li key={post.slug}>
+            <li key={`${post.category}-${post.slug}`}>
               <Link
                 href={newsArticleHref(post.slug, { category, fromDocs })}
                 className={cn(
@@ -103,7 +126,7 @@ export default function NewsIndexPage({
         </ul>
 
         {posts.length === 0 ? (
-          <p className="mt-8 text-[14px] text-foreground/65">No posts in this category yet.</p>
+          <p className="mt-8 text-[14px] text-foreground/65">{emptyCopy}</p>
         ) : null}
       </main>
     </NewsChrome>

@@ -17,11 +17,17 @@ import {
   AuthSecondaryButton,
   AuthSwitchPanel,
 } from "@/components/auth/auth-page-shell";
+import {
+  isAuthActionFailure,
+  passwordSignInErrorMessage,
+} from "@/lib/auth/action-error";
 import { loginErrorMessage } from "@/lib/auth/login-errors";
 import { signInWithOAuthRedirect } from "@/lib/auth/google-popup-signin";
 import { isLookupCallbackUrl, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 import { sanitizeAppCallbackUrl } from "@/lib/auth/safe-callback-url";
 import { resolveAuthenticatedHomeAction } from "@/app/login/actions";
+import { beginPasswordSignInAction } from "@/app/login/mfa/actions";
+import { MFA_PATH } from "@/lib/auth/mfa-required";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 import {
@@ -228,20 +234,39 @@ export function LoginForm({
     clearLoginUrlError();
     startBusy("password");
     try {
-      const result = await signIn("credentials", {
-        email: email.trim(),
-        password,
-        redirect: false,
-      });
-      if (result?.ok) {
-        await goAfterSignIn();
+      const result = await beginPasswordSignInAction(email.trim(), password);
+      if (isAuthActionFailure(result)) {
+        setPasswordError(passwordSignInErrorMessage(result.error));
         return;
       }
-      setPasswordError(
-        result?.error && /too many sign-in attempts/i.test(result.error)
-          ? result.error
-          : "Incorrect email or password."
-      );
+      if ("sessionReady" in result && result.sessionReady) {
+        const signed = await signIn("credentials", {
+          email: email.trim(),
+          password,
+          redirect: false,
+        });
+        if (signed?.ok) {
+          await goAfterSignIn();
+          return;
+        }
+        setPasswordError("Sign-in failed. Check your connection and try again.");
+        return;
+      }
+      if (!("publicToken" in result) || !("channel" in result)) {
+        setPasswordError("Sign-in failed. Check your connection and try again.");
+        return;
+      }
+      const next = new URLSearchParams();
+      next.set("pending", result.publicToken);
+      next.set("channel", result.channel);
+      if (result.maskedPhone) next.set("phone", result.maskedPhone);
+      if ("maskedEmail" in result && result.maskedEmail) {
+        next.set("email", result.maskedEmail);
+      }
+      if (result.devCode) sessionStorage.setItem("lookup_mfa_dev_code", result.devCode);
+      else sessionStorage.removeItem("lookup_mfa_dev_code");
+      router.push(`${MFA_PATH}?${next.toString()}`);
+      return;
     } catch {
       setPasswordError("Sign-in failed. Check your connection and try again.");
     }

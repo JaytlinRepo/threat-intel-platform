@@ -24,6 +24,7 @@ import { getUserWithPasswordByEmail } from "./password-repository";
 import { verifyPassword } from "./password";
 import { sessionMaxAgeSeconds, secureSessionCookiesEnabled } from "./session-policy";
 import { loadSessionProfile } from "./session-profile";
+import { SIGN_IN_UNAVAILABLE_MESSAGE } from "./action-error";
 import { withAuthDatabaseFallback } from "./db-resilience";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
 import {
@@ -35,6 +36,7 @@ import {
   isLookupSocialProvider,
   lookupSocialSignInGate,
 } from "./lookup-social-oauth";
+import { inAppMfaEnabled } from "./mfa-required";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
   return withAuthEmailContext(email, async () => {
@@ -60,22 +62,40 @@ async function resolveUserById(userId: string): Promise<User | null> {
   });
 }
 
+const SESSION_PROFILE_REFRESH_MS = 60_000;
+
+function shouldRefreshSessionProfile(
+  token: Record<string, unknown>,
+  trigger?: string
+): boolean {
+  if (trigger === "signIn" || trigger === "update") return true;
+  const checkedAt = token.profileCheckedAt;
+  if (typeof checkedAt !== "number") return true;
+  return Date.now() - checkedAt >= SESSION_PROFILE_REFRESH_MS;
+}
+
 async function attachProfileToToken(token: Record<string, unknown>) {
   const userId = token.userId as string | undefined;
+  token.profileCheckedAt = Date.now();
   if (!userId) return token;
-  const profile = await withAuthDatabaseFallback(
-    () => loadSessionProfile(userId),
-    null
-  );
-  if (profile) {
-    token.productKind = profile.productKind;
-    token.idePlan = profile.idePlan;
-    token.emailVerified = profile.emailVerified;
-    token.canAccessDemoLogin = profile.canAccessDemoLogin;
-    // Keep role/tenant aligned with Postgres so admin promotes and tenant
-    // moves show up without forcing a full re-login.
-    token.role = profile.role;
-    token.tenantId = profile.tenantId;
+  try {
+    const profile = await withAuthDatabaseFallback(
+      () => loadSessionProfile(userId),
+      null
+    );
+    if (profile) {
+      token.productKind = profile.productKind;
+      token.idePlan = profile.idePlan;
+      token.emailVerified = profile.emailVerified;
+      token.canAccessDemoLogin = profile.canAccessDemoLogin;
+      token.canPublishBlog = profile.canPublishBlog;
+      // Keep role/tenant aligned with Postgres so admin promotes and tenant
+      // moves show up without forcing a full re-login.
+      token.role = profile.role;
+      token.tenantId = profile.tenantId;
+    }
+  } catch (error) {
+    console.error("[auth] session profile refresh failed:", error);
   }
   return token;
 }
@@ -152,28 +172,36 @@ export const authOptions: NextAuthOptions = {
               if (!checkLoginRateLimit({ email })) {
                 throw new Error("Too many sign-in attempts. Try again in a few minutes.");
               }
-              const found = await withAuthDatabaseFallback(
-                () => getUserWithPasswordByEmail(email),
-                null
-              );
-              if (!found?.passwordHash) return null;
-              const tenantId = found.tenantId;
-              if (!verifyPassword(password, found.passwordHash)) return null;
-              clearLoginRateLimit(email);
-              const { user } = found;
-              await withTenantContext(tenantId, () =>
-                ensureTenant(tenantMetaForId(tenantId))
-              );
-              return {
-                id: user.id,
-                email: user.email,
-                name: user.fullName,
-                tenantId,
-                role: user.role,
-                productKind: found.productKind,
-                idePlan: found.idePlan,
-                emailVerified: found.accountVerified,
-              };
+              try {
+                const found = await withAuthDatabaseFallback(
+                  () => getUserWithPasswordByEmail(email),
+                  null
+                );
+                if (!found?.passwordHash) return null;
+                if (!verifyPassword(password, found.passwordHash)) return null;
+                clearLoginRateLimit(email);
+                if (inAppMfaEnabled()) throw new Error("MfaRequired");
+                const tenantId = found.tenantId;
+                const { user } = found;
+                await withTenantContext(tenantId, () =>
+                  ensureTenant(tenantMetaForId(tenantId))
+                );
+                return {
+                  id: user.id,
+                  email: user.email,
+                  name: user.fullName,
+                  tenantId,
+                  role: user.role,
+                  productKind: found.productKind,
+                  idePlan: found.idePlan,
+                  emailVerified: found.accountVerified,
+                  mfaSatisfied: true,
+                };
+              } catch (error) {
+                if (error instanceof Error && error.message === "MfaRequired") throw error;
+                console.error("[auth] password sign-in failed:", error);
+                throw new Error(SIGN_IN_UNAVAILABLE_MESSAGE);
+              }
             },
           }),
           CredentialsProvider({
@@ -206,6 +234,38 @@ export const authOptions: NextAuthOptions = {
                 productKind: user.productKind,
                 idePlan: user.idePlan,
                 emailVerified: true,
+                mfaSatisfied: false,
+              };
+            },
+          }),
+          CredentialsProvider({
+            id: "mfa-login",
+            name: "MFA sign-in",
+            credentials: {
+              token: { label: "Token", type: "text" },
+            },
+            async authorize(credentials) {
+              const token = credentials?.token?.trim();
+              if (!token || !isDatabaseConfigured()) return null;
+              const { consumeMfaLoginToken } = await import("@/lib/auth/mfa");
+              const user = await withAuthDatabaseFallback(
+                () => consumeMfaLoginToken(token),
+                null
+              );
+              if (!user) return null;
+              await withTenantContext(user.tenantId, () =>
+                ensureTenant(tenantMetaForId(user.tenantId))
+              );
+              return {
+                id: user.id,
+                email: user.email,
+                name: user.name,
+                tenantId: user.tenantId,
+                role: user.role,
+                productKind: user.productKind,
+                idePlan: user.idePlan,
+                emailVerified: user.emailVerified,
+                mfaSatisfied: true,
               };
             },
           }),
@@ -280,6 +340,9 @@ export const authOptions: NextAuthOptions = {
           const name = (session as { name?: string }).name;
           if (name) token.name = name;
         }
+        if (session && typeof session === "object" && "mfaSatisfied" in session) {
+          token.mfaSatisfied = (session as { mfaSatisfied?: boolean }).mfaSatisfied === true;
+        }
         // Refresh productKind / plan on session.update() so Lookup gates stop flashing.
         if (token.userId) {
           return attachProfileToToken(token);
@@ -289,6 +352,7 @@ export const authOptions: NextAuthOptions = {
         (account?.provider === "demo" ||
           account?.provider === "credentials" ||
           account?.provider === "signup-login" ||
+          account?.provider === "mfa-login" ||
           account?.provider === "google-id-token") &&
         user
       ) {
@@ -299,6 +363,7 @@ export const authOptions: NextAuthOptions = {
           productKind?: string;
           idePlan?: string | null;
           emailVerified?: boolean;
+          mfaSatisfied?: boolean;
         };
         token.userId = authedUser.id;
         token.role = authedUser.role;
@@ -312,6 +377,10 @@ export const authOptions: NextAuthOptions = {
         if (typeof authedUser.emailVerified === "boolean") {
           token.emailVerified = authedUser.emailVerified;
         }
+        token.mfaSatisfied =
+          account?.provider === "demo" ||
+          account?.provider === "mfa-login" ||
+          authedUser.mfaSatisfied === true;
         return attachProfileToToken(token);
       }
       if (account?.provider === "azure-ad" && user?.email) {
@@ -324,20 +393,22 @@ export const authOptions: NextAuthOptions = {
           token.role = platformUser.role;
           token.tenantId = platformUser.tenantId;
         }
+        token.mfaSatisfied = true;
         return attachProfileToToken(token);
       }
       if (isLookupSocialProvider(account?.provider) && user?.email) {
-        return attachProfileToToken(
-          await attachLookupSocialJwt({
-            provider: account.provider,
-            email: user.email,
-            name: user.name,
-            token,
-            resolveUserByEmail,
-            resolveUserById,
-          })
-        );
+        const socialToken = await attachLookupSocialJwt({
+          provider: account.provider,
+          email: user.email,
+          name: user.name,
+          token,
+          resolveUserByEmail,
+          resolveUserById,
+        });
+        socialToken.mfaSatisfied = false;
+        return attachProfileToToken(socialToken);
       }
+      if (!shouldRefreshSessionProfile(token, trigger)) return token;
       if (token.userId && token.tenantId) {
         return attachProfileToToken(token);
       }
@@ -367,6 +438,8 @@ export const authOptions: NextAuthOptions = {
       session.idePlan = token.idePlan as IdePlan | undefined;
       session.emailVerified = token.emailVerified as boolean | undefined;
       session.canAccessDemoLogin = token.canAccessDemoLogin === true;
+      session.canPublishBlog = token.canPublishBlog === true;
+      session.mfaSatisfied = token.mfaSatisfied === true;
       if (session.user) {
         session.user.email = session.user.email ?? undefined;
         if (typeof token.name === "string") {

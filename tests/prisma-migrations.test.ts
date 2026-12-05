@@ -55,6 +55,8 @@ describe("prisma migrations", () => {
       "20260802120000_calibration_sample_label_source",
       "20260804120000_pending_indicator_enrichment_rls",
       "20260804140000_personal_api_key_kind",
+      "20260804150000_totp_mfa",
+      "20261205160000_news_blog",
     ]);
   });
 
@@ -110,6 +112,18 @@ describe("prisma migrations", () => {
     expect(sql).toContain("tenant_isolation");
   });
 
+  it("TOTP MFA tables isolate secrets and leave the login challenge without RLS", () => {
+    const sql = readFileSync(
+      join(dir, "20260804150000_totp_mfa/migration.sql"),
+      "utf8"
+    );
+    expect(sql).toContain('CREATE TABLE "TotpCredential"');
+    expect(sql).toContain('CREATE TABLE "MfaLoginChallenge"');
+    expect(sql).toContain("FORCE ROW LEVEL SECURITY");
+    expect(sql).not.toMatch(/ALTER TABLE "MfaLoginChallenge"/);
+    expect(sql).not.toContain('POLICY tenant_isolation ON "MfaLoginChallenge"');
+  });
+
   it("PersonalApiKey kind splits REST API vs MCP surfaces", () => {
     const sql = readFileSync(
       join(dir, "20260804140000_personal_api_key_kind/migration.sql"),
@@ -128,6 +142,18 @@ describe("prisma migrations", () => {
     expect(sql).toContain("tenant_isolation");
     expect(sql).toContain('CREATE TABLE "ModelCalibrationSample"');
     expect(sql).not.toMatch(/ModelCalibrationSample[\s\S]*ROW LEVEL SECURITY/);
+  });
+
+  it("News Blog tables are platform-global without tenant RLS", () => {
+    const sql = readFileSync(
+      join(dir, "20261205160000_news_blog/migration.sql"),
+      "utf8"
+    );
+    expect(sql).toContain('CREATE TABLE "BlogPost"');
+    expect(sql).toContain('CREATE TABLE "BlogAsset"');
+    expect(sql).toContain('"canPublishBlog"');
+    expect(sql).not.toMatch(/ROW LEVEL SECURITY/);
+    expect(sql).not.toMatch(/POLICY tenant_isolation/);
   });
 
   it("CVE assessment cache is shared; CVE lookup sessions are tenant-scoped with RLS", () => {

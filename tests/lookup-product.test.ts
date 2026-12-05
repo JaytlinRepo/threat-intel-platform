@@ -5,6 +5,7 @@ import {
   isLookupCallbackUrl,
   isLookupPath,
   isLookupPublicPath,
+  isPublicSitePath,
   legacyIdeRedirectPath,
   resolvePostLoginPath,
 } from "@/lib/lookup-product";
@@ -43,14 +44,28 @@ describe("lookup-product paths", () => {
     expect(isLookupCallbackUrl("/home")).toBe(false);
   });
 
+  it("recognizes public marketing paths", () => {
+    expect(isPublicSitePath("/")).toBe(true);
+    expect(isPublicSitePath("/news")).toBe(true);
+    expect(isPublicSitePath("/news/blog/new")).toBe(true);
+    expect(isPublicSitePath("/docs/releases")).toBe(true);
+    expect(isPublicSitePath("/pricing")).toBe(true);
+    expect(isPublicSitePath("/login")).toBe(false);
+    expect(isPublicSitePath("/home")).toBe(false);
+    expect(isPublicSitePath("/lookup")).toBe(false);
+    expect(isPublicSitePath("https://evil.example/news")).toBe(false);
+  });
+
   it("routes post-login by product kind", () => {
     const previous = process.env.ENTERPRISE_APP_ENABLED;
     process.env.ENTERPRISE_APP_ENABLED = "1";
     try {
       expect(resolvePostLoginPath("/home", "analyst_ide")).toBe("/lookup");
       expect(resolvePostLoginPath("/lookup/account", "analyst_ide")).toBe("/lookup/account");
+      expect(resolvePostLoginPath("/news/blog/new", "analyst_ide")).toBe("/news/blog/new");
       expect(resolvePostLoginPath("/lookup", "enterprise")).toBe("/home");
       expect(resolvePostLoginPath("/dashboards", "enterprise")).toBe("/dashboards");
+      expect(resolvePostLoginPath("/news", "enterprise")).toBe("/news");
       expect(resolvePostLoginPath("//evil.example", "enterprise")).toBe("/home");
       expect(resolvePostLoginPath(null, "analyst_ide")).toBe("/lookup");
       expect(resolvePostLoginPath("/home", undefined)).toBeNull();
@@ -68,6 +83,22 @@ describe("lookup-product paths", () => {
       expect(resolvePostLoginPath("/home", "enterprise")).toBe("/lookup");
       expect(resolvePostLoginPath("/dashboards", "enterprise")).toBe("/lookup");
       expect(resolvePostLoginPath("/lookup/account", "analyst_ide")).toBe("/lookup/account");
+    } finally {
+      if (previous === undefined) delete process.env.ENTERPRISE_APP_ENABLED;
+      else process.env.ENTERPRISE_APP_ENABLED = previous;
+    }
+  });
+
+  it("keeps signed-in users on public marketing callbacks", () => {
+    const previous = process.env.ENTERPRISE_APP_ENABLED;
+    delete process.env.ENTERPRISE_APP_ENABLED;
+    try {
+      expect(resolvePostLoginPath("/", "analyst_ide")).toBe("/");
+      expect(resolvePostLoginPath("/news", "analyst_ide")).toBe("/news");
+      expect(resolvePostLoginPath("/news/blog/new", "analyst_ide")).toBe("/news/blog/new");
+      expect(resolvePostLoginPath("/docs", "analyst_ide")).toBe("/docs");
+      expect(resolvePostLoginPath("/pricing", "enterprise")).toBe("/pricing");
+      expect(resolvePostLoginPath("/home", "analyst_ide")).toBe("/lookup");
     } finally {
       if (previous === undefined) delete process.env.ENTERPRISE_APP_ENABLED;
       else process.env.ENTERPRISE_APP_ENABLED = previous;

@@ -15,6 +15,7 @@ import {
 } from "@/components/auth/auth-page-shell";
 import { BRAND_WORDMARK } from "@/lib/brand";
 import { forgotPasswordAction } from "@/app/login/forgot-password/actions";
+import { isAuthActionFailure } from "@/lib/auth/action-error";
 
 const GENERIC_SUCCESS =
   "If an account with that email or phone exists, we sent recovery instructions.";
@@ -37,6 +38,10 @@ export function ForgotPasswordForm() {
 
     try {
       const result = await forgotPasswordAction(contact.trim());
+      if (isAuthActionFailure(result)) {
+        setMessage(result.error);
+        return;
+      }
 
       if (result.channel === "phone" && result.publicToken) {
         if (result.devPhoneCode) {

@@ -1,0 +1,232 @@
+import { splitTextAroundImages } from "@/lib/news/format-blog-article";
+
+/**
+ * Sanitize-and-render Markdown for public News blog bodies.
+ * Headings, paragraphs, lists, links, images. No markdown dependency.
+ * HTML is escaped; only http(s) and /api/news/blog/assets/ URLs are allowed.
+ */
+
+const ASSET_URL = /^\/api\/news\/blog\/assets\/[A-Za-z0-9_-]+$/;
+
+const HEADING_CLASS =
+  "pt-4 text-[22px] font-medium leading-snug tracking-[-0.02em] text-foreground md:text-[26px]";
+const PARAGRAPH_CLASS = "text-[15px] leading-relaxed text-foreground/80 break-words";
+const LIST_CLASS = "list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-foreground/80";
+const ORDERED_LIST_CLASS =
+  "list-decimal space-y-1 pl-5 text-[15px] leading-relaxed text-foreground/80";
+const LINK_CLASS = "underline decoration-foreground/30 underline-offset-2 hover:text-foreground";
+const IMAGE_CLASS = "block aspect-[2/1] w-full object-cover";
+const FIGURE_CLASS =
+  "block w-full overflow-hidden rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]";
+const PRE_CLASS =
+  "overflow-x-auto rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-[13px] leading-relaxed text-foreground/80";
+
+export function isAllowedBlogUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed || /[\s<>"']/.test(trimmed)) return false;
+  if (ASSET_URL.test(trimmed)) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function renderBlogMarkdown(source: string): string {
+  const normalized = source.replace(/\r\n/g, "\n").replace(/^\uFEFF/, "");
+  return splitBlocks(normalized).map(renderBlock).filter(Boolean).join("\n");
+}
+
+const IMAGE_ONLY_LINE = /^!\[([^\]]*)\]\(([^)]+)\)$/;
+
+type MarkdownBlock =
+  | { kind: "heading"; level: 1 | 2 | 3; text: string }
+  | { kind: "paragraph"; text: string }
+  | { kind: "image"; alt: string; url: string }
+  | { kind: "ul"; items: string[] }
+  | { kind: "ol"; items: string[] }
+  | { kind: "code"; text: string }
+  | { kind: "quote"; text: string };
+
+function splitBlocks(source: string): MarkdownBlock[] {
+  const lines = source.split("\n");
+  const blocks: MarkdownBlock[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index] ?? "";
+    if (!line.trim()) {
+      index += 1;
+      continue;
+    }
+
+    if (line.startsWith("```")) {
+      const collected: string[] = [];
+      index += 1;
+      while (index < lines.length && !(lines[index] ?? "").startsWith("```")) {
+        collected.push(lines[index] ?? "");
+        index += 1;
+      }
+      if (index < lines.length) index += 1;
+      blocks.push({ kind: "code", text: collected.join("\n") });
+      continue;
+    }
+
+    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    if (heading) {
+      const level = heading[1]!.length as 1 | 2 | 3;
+      blocks.push({ kind: "heading", level, text: heading[2]!.trim() });
+      index += 1;
+      continue;
+    }
+
+    if (/^[-*]\s+/.test(line)) {
+      const items: string[] = [];
+      while (index < lines.length && /^[-*]\s+/.test(lines[index] ?? "")) {
+        items.push((lines[index] ?? "").replace(/^[-*]\s+/, ""));
+        index += 1;
+      }
+      blocks.push({ kind: "ul", items });
+      continue;
+    }
+
+    if (/^\d+\.\s+/.test(line)) {
+      const items: string[] = [];
+      while (index < lines.length && /^\d+\.\s+/.test(lines[index] ?? "")) {
+        items.push((lines[index] ?? "").replace(/^\d+\.\s+/, ""));
+        index += 1;
+      }
+      blocks.push({ kind: "ol", items });
+      continue;
+    }
+
+    if (/^>\s?/.test(line)) {
+      const quoted: string[] = [];
+      while (index < lines.length && /^>\s?/.test(lines[index] ?? "")) {
+        quoted.push((lines[index] ?? "").replace(/^>\s?/, ""));
+        index += 1;
+      }
+      blocks.push({ kind: "quote", text: quoted.join("\n") });
+      continue;
+    }
+
+    const imageOnly = IMAGE_ONLY_LINE.exec(line.trim());
+    if (imageOnly) {
+      blocks.push({ kind: "image", alt: imageOnly[1]!, url: imageOnly[2]! });
+      index += 1;
+      continue;
+    }
+
+    const paragraph: string[] = [line];
+    index += 1;
+    while (index < lines.length && isParagraphContinuation(lines[index] ?? "")) {
+      paragraph.push(lines[index] ?? "");
+      index += 1;
+    }
+    blocks.push({ kind: "paragraph", text: paragraph.join("\n") });
+  }
+
+  return blocks;
+}
+
+function isParagraphContinuation(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed) return false;
+  if (/^(#{1,3})\s+/.test(trimmed)) return false;
+  if (/^[-*]\s+/.test(trimmed)) return false;
+  if (/^\d+\.\s+/.test(trimmed)) return false;
+  if (/^(```|>\s?)/.test(trimmed)) return false;
+  if (IMAGE_ONLY_LINE.test(trimmed)) return false;
+  return true;
+}
+
+function renderBlock(block: MarkdownBlock): string {
+  if (block.kind === "image") {
+    return renderImage(block.alt, block.url);
+  }
+  if (block.kind === "heading") {
+    const tag = block.level === 1 ? "h1" : block.level === 2 ? "h2" : "h3";
+    return `<${tag} class="${HEADING_CLASS}">${renderInline(block.text)}</${tag}>`;
+  }
+  if (block.kind === "ul") {
+    const items = block.items
+      .map((item) => `<li>${renderInline(item)}</li>`)
+      .join("");
+    return `<ul class="${LIST_CLASS}">${items}</ul>`;
+  }
+  if (block.kind === "ol") {
+    const items = block.items
+      .map((item) => `<li>${renderInline(item)}</li>`)
+      .join("");
+    return `<ol class="${ORDERED_LIST_CLASS}">${items}</ol>`;
+  }
+  if (block.kind === "code") {
+    return `<pre class="${PRE_CLASS}"><code>${escapeHtml(block.text)}</code></pre>`;
+  }
+  if (block.kind === "quote") {
+    return `<blockquote class="${PARAGRAPH_CLASS}">${renderInline(block.text)}</blockquote>`;
+  }
+  return renderParagraph(block.text);
+}
+
+function renderParagraph(text: string): string {
+  const parts = splitTextAroundImages(text);
+  if (parts.length === 0) return "";
+  return parts
+    .map((part) =>
+      part.kind === "image"
+        ? renderImage(part.alt, part.url)
+        : `<p class="${PARAGRAPH_CLASS}">${renderInline(part.text)}</p>`
+    )
+    .join("\n");
+}
+
+const INLINE_TOKEN =
+  /\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+
+function renderInline(raw: string): string {
+  let output = "";
+  let lastIndex = 0;
+  const matches = raw.matchAll(INLINE_TOKEN);
+  for (const match of matches) {
+    const index = match.index ?? 0;
+    output += escapeHtml(raw.slice(lastIndex, index));
+    if (match[1] !== undefined && match[2] !== undefined) {
+      output += renderLink(match[1], match[2]);
+    } else if (match[3] !== undefined) {
+      output += `<code>${escapeHtml(match[3])}</code>`;
+    } else if (match[4] !== undefined) {
+      output += `<strong>${escapeHtml(match[4])}</strong>`;
+    } else if (match[5] !== undefined) {
+      output += `<em>${escapeHtml(match[5])}</em>`;
+    }
+    lastIndex = index + match[0].length;
+  }
+  output += escapeHtml(raw.slice(lastIndex));
+  return output.replace(/\n/g, "<br />");
+}
+
+function renderLink(label: string, url: string): string {
+  if (!isAllowedBlogUrl(url)) return escapeHtml(label);
+  const href = escapeHtml(url.trim());
+  const isExternal = /^https?:/i.test(url.trim());
+  const extra = isExternal ? ' target="_blank" rel="noopener noreferrer"' : "";
+  return `<a class="${LINK_CLASS}" href="${href}"${extra}>${escapeHtml(label)}</a>`;
+}
+
+function renderImage(alt: string, url: string): string {
+  if (!isAllowedBlogUrl(url)) return escapeHtml(alt);
+  const src = escapeHtml(url.trim());
+  const altText = escapeHtml(alt);
+  return `<figure class="${FIGURE_CLASS}"><img src="${src}" alt="${altText}" class="${IMAGE_CLASS}" loading="lazy" /></figure>`;
+}

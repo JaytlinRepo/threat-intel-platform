@@ -28,9 +28,9 @@ export function ProductDetail({ product }: { product: CoreProduct }) {
   const others = CORE_PRODUCTS.filter((p) => p.slug !== product.slug);
 
   return (
-    <div className="min-h-screen bg-transparent text-foreground">
+    <div className="flex min-h-screen flex-col bg-transparent text-foreground">
       <LandingNav />
-      <main>
+      <main className="flex-1">
         {/* Hero */}
         <section className="px-4 pt-4">
           <div className="relative isolate overflow-hidden rounded-[24px] border border-foreground/10 bg-background">
@@ -179,7 +179,7 @@ export function ProductDetail({ product }: { product: CoreProduct }) {
         </section>
       </main>
 
-      <footer className="border-t border-foreground/10">
+      <footer className="mt-auto border-t border-foreground/10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12 text-[13px] text-foreground/70">
           <Link href="/" className="flex items-center gap-2">
             <Shield className="h-3.5 w-3.5 text-foreground" />

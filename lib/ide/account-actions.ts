@@ -12,6 +12,12 @@ import {
   updateLookupNotificationPreferences,
 } from "./account-profile";
 import { requireIdeSession } from "./actions-session";
+import {
+  confirmTotpEnrollment,
+  loadMfaFactors,
+  startTotpEnrollment,
+} from "@/lib/auth/mfa";
+import { inAppMfaEnabled } from "@/lib/auth/mfa-required";
 
 export async function ideGetAccountProfileAction() {
   const { session } = await requireIdeSession();
@@ -63,4 +69,42 @@ export async function ideUpdateNotificationPreferencesAction(
 ): Promise<void> {
   const { session, ctx } = await requireIdeSession();
   await updateLookupNotificationPreferences(ctx.tenantId, session.userId, prefs);
+}
+
+export async function ideGetMfaStatusAction() {
+  if (!inAppMfaEnabled()) {
+    return {
+      enabled: false as const,
+      email: "",
+      fullName: "",
+      maskedEmail: null,
+      phone: null,
+      maskedPhone: null,
+    };
+  }
+  const { session, ctx } = await requireIdeSession();
+  const factors = await loadMfaFactors(ctx.tenantId, session.userId);
+  return { enabled: true as const, ...factors };
+}
+
+export async function ideStartTotpEnrollmentAction() {
+  if (!inAppMfaEnabled()) throw new Error("Two-step verification is not enabled.");
+  const { session, ctx } = await requireIdeSession();
+  const profile = await getLookupAccountProfile(session.userId);
+  if (!profile) throw new Error("Account not found");
+  return startTotpEnrollment({
+    userId: session.userId,
+    tenantId: ctx.tenantId,
+    email: profile.email,
+  });
+}
+
+export async function ideConfirmTotpEnrollmentAction(code: string) {
+  if (!inAppMfaEnabled()) throw new Error("Two-step verification is not enabled.");
+  const { session, ctx } = await requireIdeSession();
+  return confirmTotpEnrollment({
+    userId: session.userId,
+    tenantId: ctx.tenantId,
+    code,
+  });
 }

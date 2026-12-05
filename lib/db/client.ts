@@ -3,6 +3,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import { assertDatabaseUrlSecurity } from "@/lib/security/database-url";
+import { withPrismaPoolParams } from "@/lib/db/prisma-url";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
@@ -14,11 +15,17 @@ function isCloudflareWorkerRuntime(): boolean {
 function createPrismaClient(): PrismaClient {
   const url = process.env.DATABASE_URL?.trim();
   assertDatabaseUrlSecurity();
-  if (isCloudflareWorkerRuntime() && url) {
+  const pooledUrl = url ? withPrismaPoolParams(url) : undefined;
+  if (isCloudflareWorkerRuntime() && pooledUrl) {
     // Lazy require keeps pg out of the browser bundle.
     const { PrismaPg } = require("@prisma/adapter-pg") as typeof import("@prisma/adapter-pg");
-    const adapter = new PrismaPg({ connectionString: url, maxUses: 1 });
+    const adapter = new PrismaPg({ connectionString: pooledUrl, maxUses: 1 });
     return new PrismaClient({ adapter });
+  }
+  if (pooledUrl) {
+    return new PrismaClient({
+      datasources: { db: { url: pooledUrl } },
+    });
   }
   return new PrismaClient();
 }

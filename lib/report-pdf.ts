@@ -3,8 +3,8 @@
 // downloads directly — no print dialog.
 
 import type { IndicatorReport, IndicatorReportProfileRow, IndicatorReportTableRow } from "@/lib/indicator-report";
-import { reportSensitivityFromReport } from "@/lib/indicator-report";
-import { downloadFile, dateStampedFilename } from "@/lib/export";
+import { indicatorReportFilename, reportSensitivityFromReport } from "@/lib/indicator-report";
+import { downloadFile } from "@/lib/export";
 import { normalizeReportTitle } from "@/lib/report-tlp-styles";
 import { formatObservedAt } from "@/lib/utils";
 import type { Sensitivity } from "@/lib/types";
@@ -375,6 +375,19 @@ function buildBlocks(report: IndicatorReport): MeasuredBlock[] {
     }
   }
 
+  if ((report.rationaleLines?.length ?? 0) > 0) {
+    blocks.push(sectionTitleBlock("Per-evidence rationale", 18));
+    for (const line of report.rationaleLines ?? []) {
+      const text = `- ${line}`;
+      blocks.push({
+        height: lineBlockHeight(wrapText(text, 10, USABLE_WIDTH - 16).length, 10),
+        marginBefore: 4,
+        draw: (topY) =>
+          textLines(text, MARGIN + 10, topY, 10, "mono", USABLE_WIDTH - 16, rgb("#334155")).commands,
+      });
+    }
+  }
+
   if (report.environmentParagraph?.trim()) {
     blocks.push(sectionTitleBlock("Environment relationship", 18));
     const para = report.environmentParagraph.trim();
@@ -677,13 +690,7 @@ export function buildIndicatorReportPdf(report: IndicatorReport): string {
 
 /** Build and download the report as a styled PDF file (no print dialog). */
 export function downloadIndicatorReportPdf(report: IndicatorReport): void {
-  const slug = report.title
-    .replace(/^Indicator report · /, "")
-    .replace(/^Indicator assessment — /, "")
-    .replace(/[^a-z0-9]+/gi, "-")
-    .replace(/^-|-$/g, "")
-    .toLowerCase();
-  const filename = dateStampedFilename(`indicator-report-${slug || "ioc"}`, "pdf");
+  const filename = indicatorReportFilename(report, "pdf");
   downloadFile(filename, buildIndicatorReportPdf(report), "application/pdf");
 }
 

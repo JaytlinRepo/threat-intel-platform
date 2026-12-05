@@ -1,9 +1,19 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { OEM_API_VERSION, OEM_DEPRECATION_POLICY_URL } from "@/lib/oem/plans";
+import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
 
-export const metadata = {
+const DEPRECATION_DESCRIPTION =
+  "How Intellescope versions and sunsets /api/v1 endpoints.";
+
+export const metadata: Metadata = {
+  metadataBase: shareMetadataBase(),
   title: "API deprecation policy",
-  description: "How Intellescope versions and sunsets /api/v1 endpoints.",
+  description: DEPRECATION_DESCRIPTION,
+  ...publicPageShareMetadata("/docs/api/deprecation", {
+    title: "API deprecation policy",
+    description: DEPRECATION_DESCRIPTION,
+  }),
 };
 
 export default function ApiDeprecationPage() {

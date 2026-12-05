@@ -5,6 +5,7 @@ import {
   reportSensitivityFromReport,
   type IndicatorReport,
 } from "@/lib/indicator-report";
+import { REPORT_AUDIENCE_LABEL } from "@/lib/report/audience";
 import { normalizeReportTitle, reportTlpBadgeClass } from "@/lib/report-tlp-styles";
 import { BRAND_WORDMARK } from "@/lib/brand";
 import { formatObservedAt } from "@/lib/utils";
@@ -270,8 +271,12 @@ export function IndicatorReportDocument({
   const profileRows = report.profileRows ?? [];
   const assessmentBullets = report.assessmentBullets ?? [];
   const tableRows = report.tableRows ?? [];
+  const rationaleLines = report.rationaleLines ?? [];
   const headline = report.headline?.trim() || "Assessment pending";
   const tlp = reportSensitivityFromReport(report);
+  const kindLabel =
+    (report.audience && REPORT_AUDIENCE_LABEL[report.audience]) ||
+    "Indicator assessment report";
 
   let generatedLabel = report.generatedAt;
   try {
@@ -307,7 +312,7 @@ export function IndicatorReportDocument({
                   {BRAND_WORDMARK}
                 </p>
                 <p className={cn("text-[12px]", theme.muted)}>
-                  Indicator assessment report
+                  {kindLabel}
                 </p>
               </div>
             </div>
@@ -450,6 +455,24 @@ export function IndicatorReportDocument({
               ))}
             </ul>
           )}
+        </section>
+      )}
+
+      {rationaleLines.length > 0 && (
+        <section>
+          <SectionTitle theme={theme}>Per-evidence rationale</SectionTitle>
+          <ul
+            className={cn(
+              "mt-3 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed",
+              theme.bodySecondary
+            )}
+          >
+            {rationaleLines.map((line) => (
+              <li key={line} className="font-mono text-[12px]">
+                {line}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

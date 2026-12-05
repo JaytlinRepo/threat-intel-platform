@@ -484,6 +484,7 @@ export function toUser(row: PrismaUser): User {
     canEdit: row.canEdit,
     canSubmitIndicators: row.role === "admin" ? true : row.canSubmitIndicators,
     canAccessDemoLogin: row.canAccessDemoLogin === true,
+    canPublishBlog: row.canPublishBlog === true,
   };
 }
 
@@ -501,6 +502,7 @@ export function userCreateData(tenantId: string, user: User) {
     canEdit: user.canEdit !== false,
     canSubmitIndicators:
       user.role === "admin" ? true : user.canSubmitIndicators === true,
+    canPublishBlog: user.canPublishBlog === true,
   };
 }
 

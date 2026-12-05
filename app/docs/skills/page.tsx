@@ -2,12 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LookupSkillsGuideSection } from "@/components/docs/lookup-skills-guide-section";
 import { BRAND_NAME } from "@/lib/brand";
+import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
 import { LOOKUP_PRODUCT_NAME } from "@/lib/lookup-product";
 import { BRAND_CARD_WASH_BG_CLASS } from "@/components/design-system/brand-surface";
 
+const SKILLS_DESCRIPTION = `Install and use ${LOOKUP_PRODUCT_NAME} Skills — recommend-only playbooks for the Investigation assistant.`;
+
 export const metadata: Metadata = {
+  metadataBase: shareMetadataBase(),
   title: `Skills · ${LOOKUP_PRODUCT_NAME} · ${BRAND_NAME}`,
-  description: `Install and use ${LOOKUP_PRODUCT_NAME} Skills — recommend-only playbooks for the Investigation assistant.`,
+  description: SKILLS_DESCRIPTION,
+  ...publicPageShareMetadata("/docs/skills", {
+    title: `Skills · ${LOOKUP_PRODUCT_NAME}`,
+    description: SKILLS_DESCRIPTION,
+  }),
 };
 
 const TOC = [

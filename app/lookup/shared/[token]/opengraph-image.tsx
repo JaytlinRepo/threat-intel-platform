@@ -60,6 +60,7 @@ export default async function Image({
           background: "linear-gradient(160deg, #0B1018 0%, #121A24 55%, #0E1520 100%)",
           color: "#E8EAED",
           fontFamily: "ui-sans-serif, system-ui, sans-serif",
+          position: "relative",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -82,6 +83,20 @@ export default async function Image({
           </div>
         </div>
 
+        <div
+          style={{
+            position: "absolute",
+            right: -20,
+            bottom: -10,
+            fontSize: 96,
+            fontWeight: 700,
+            letterSpacing: 14,
+            color: "rgba(232,234,237,0.06)",
+            transform: "rotate(-18deg)",
+          }}
+        >
+          {BRAND_NAME.toUpperCase()}
+        </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 40 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, maxWidth: 720 }}>
             <div style={{ fontSize: 26, lineHeight: 1.35, opacity: 0.88 }}>{headline}</div>

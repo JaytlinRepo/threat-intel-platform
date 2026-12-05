@@ -160,6 +160,7 @@ Concrete check: the only checks that actually fired differently between Analyst,
 - Position title (free-text "Senior Threat Intel Analyst", "Director, Security Ops") on `/profile/account` carries the "what's your job?" identity. Independent of the role.
 - Admin still gets all configuration + security rights: `user.manage`, `settings.write`, `integration.configure`, `service_principal.manage`, `audit.read_all`.
 - IdP group mapping: `SG-Platform-Admins → admin`, `SG-Platform-Developers → developer`, `SG-Platform-Users → user`.
+- News Blog write access is **not** a Role. It is `User.canPublishBlog` (see §50). Do not add `Role = "blogger"`.
 
 **What would flip this:**
 
@@ -693,6 +694,8 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 **Why:** Operators need a learnable “what can the product do / how do I use it” surface without diluting the opt-in email changelog. Keeping both code-authored avoids a CMS in this pass and stays inside Intellescope chrome (not a third-party newsroom clone).
 
+**Follow-up (2026-12-05):** The **Blog** tab is the only News CMS. Operator-authored Feature / Capability / Walkthrough / Direction posts stay in `lib/news/posts.ts`. Blog posts live in platform-global `BlogPost` / `BlogAsset` (no tenant RLS) and mix into All, newest first. Do not merge blog posts into `/docs/releases`.
+
 **What would flip this:** A marketing CMS owning both surfaces, or evidence that email recipients prefer story hubs over a dated changelog (then revisit email CTA defaults — not collapse the two UIs by default).
 
 ---
@@ -1157,3 +1160,39 @@ Seats no longer multiply price or included lookups. Ops enrollment still stores 
 **Discipline test:** A persistence hydrate after preview seed must leave IRs/sources/threat groups empty when the snapshot says empty, and must not show the sample-intelligence banner.
 
 **Follow-up (2026-08-04):** `/api/persistence/tenant` returning HTTP 200 `{ enabled: false, payload: null }` is indistinguishable from an empty tenant at every layer above it. Disabled persistence now returns **503** with a `reason`, the Workbench empty state distinguishes "Inventory unavailable" from "Inventory is empty", `/api/health` exposes `checks.persistence`, and deploys set `USE_PERSISTENCE=1` explicitly.
+
+---
+
+## 49 · In-app MFA is required for every Lookup account (2026-11-26)
+
+**The call:** Lookup (password and Google/Microsoft) must complete a second factor on every sign-in, including accounts that already existed. No grandfathering. Enterprise/Entra stays on IdP Conditional Access — no second app prompt.
+
+**Channel:** After password/social, the user chooses phone or email for a 6-digit code. Phone is required at Lookup signup **and** at MFA for existing accounts that do not have one — they cannot skip to email until a number is on the account. Twilio failure falls back to email. No authenticator app is required.
+
+**Discipline test:** Password `authorize()` must not mint a JWT. Existing Lookup JWTs without `mfaSatisfied` must redirect to `/login/mfa`. Tests use fixture mailboxes only — never production users.
+
+**Gate (2026-11-26):** Production rolled this back behind `IN_APP_MFA_ENABLED=1`. Unset or `0` restores pre-MFA sign-in. Local work uses the flag on; do not ship required MFA until that local pass is done.
+
+---
+
+## 50 · News blogger is a User flag, not a Role (2026-12-05)
+
+**The call:** Public News Blog write access is `User.canPublishBlog` (default false). Do **not** add `Role = "blogger"`. Tenant Admin does **not** get write. Grant path is `scripts/set-user-blogger.ts <email> on|off` — no user-management UI in this pass.
+
+**Why:** `Role` is exclusive (`user` | `admin` | `developer`) and drives tenant RBAC. A fourth role would replace the person's operational role. Blogging is an orthogonal application-builder grant for Intellescope marketing content.
+
+**Content model:** `BlogPost` / `BlogAsset` are platform-global (no `tenant_isolation` RLS). Public `/news` has no tenant context. Slug uniqueness is checked against both `BlogPost` and code-authored `NEWS_POSTS`. Composer **Auto format** is a structural pass (paragraphs, section headings, uploaded images as article figures). It never inserts images from other News posts. **Review before publish:** Write/Edit save a draft and open `/news/blog/[slug]/review`. `publishedAt` is set only from that page’s Publish control.
+
+**Discipline test:** `canPublishBlog({ canPublishBlog: false })` is false even when the account is tenant `admin`. Flag on is the only write gate. Blog markdown must escape HTML and drop `javascript:` URLs. Migration must not enable RLS on `BlogPost` / `BlogAsset`.
+
+**Share (2026-12-05):** Anyone can share News, Blog, and Docs — no login, no blogger flag. Social intent links (X, LinkedIn, Facebook) plus copy/native share. Open Graph / Twitter cards are generated at `/api/share/og` with a small Intellescope mark in the card chrome (no giant overlay). Reading surfaces (News, Docs) carry a small INTELLESCOPE mark at the bottom of the card — not a full-bleed overlay.
+
+---
+
+## 51 · Signed-in users keep the public site (2026-12-05)
+
+**The call:** A Lookup session is allowed to roam `/`, `/news`, `/docs`, `/pricing`, `/contact`, and the other public marketing paths. Post-login must honor those callbacks instead of forcing `/lookup`. Lookup chrome links the brand mark to `/` and exposes News / Documentation / Pricing; landing nav shows **Lookup** (not Sign In) when authenticated.
+
+**Why:** Sign-in used to swallow every non-Lookup callback, and the Lookup shell had no way back to the marketing site. That trapped people inside Lookup after they logged in to write a blog post or just to look around.
+
+**Discipline test:** `resolvePostLoginPath("/news/blog/new", "analyst_ide")` is `/news/blog/new`. `resolvePostLoginPath("/home", "analyst_ide")` is still `/lookup`. Enterprise UI prefixes stay closed unless the enterprise flag or demo persona allows them.

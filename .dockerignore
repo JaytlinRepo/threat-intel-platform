@@ -2,12 +2,15 @@ node_modules
 .next
 .open-next
 .git
+.cursor
 .env*
 .dev.vars
 *.md
 .claude
 coverage
 terminals
+Social_Media_Content
+**/* 2.*
 # Never ship local desktop installers into Container App images.
 public/downloads/*.dmg
 public/downloads/*.exe

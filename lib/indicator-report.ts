@@ -12,9 +12,16 @@ import type {
   SourceObservationRow,
 } from "@/lib/indicator-observations";
 import { BRAND_APP_URL, BRAND_WORDMARK } from "@/lib/brand-constants";
+import {
+  REPORT_AUDIENCE_LABEL,
+  reportAudienceFilenameSlug,
+  type ReportAudience,
+} from "@/lib/report/audience";
 import { bucketFromScore, bucketLabel, SCORE_MAX } from "@/lib/scoring";
 import { formatObservedAt } from "@/lib/utils";
 import type { Campaign, Indicator, IndicatorType, Sensitivity, ThreatGroup, Verdict } from "@/lib/types";
+
+export type { ReportAudience } from "@/lib/report/audience";
 
 export const REPORT_TLP_ROW_LABEL = "TLP marking";
 
@@ -72,6 +79,8 @@ export interface IndicatorReport {
   reviewerAttestedAt?: string;
   /** Compact Layer-1 rationale lines for the examiner PDF. */
   rationaleLines?: string[];
+  /** Set when projected for a printable audience (exec / technical / full). */
+  audience?: ReportAudience;
 }
 
 /** Persisted snapshot when an analyst generates a report for an indicator. */
@@ -503,6 +512,9 @@ function reportBodyHtml(report: IndicatorReport): string {
     .join("");
 
   const tlp = reportSensitivityFromReport(report) ?? "";
+  const kindLabel =
+    (report.audience && REPORT_AUDIENCE_LABEL[report.audience]) ||
+    "Indicator assessment report";
 
   const briefBullets = (report.briefBullets ?? [])
     .map((b) => `<li>${escapeHtml(b)}</li>`)
@@ -515,12 +527,62 @@ function reportBodyHtml(report: IndicatorReport): string {
   ${briefBullets ? `<ul class="findings">${briefBullets}</ul>` : ""}`
       : "";
 
+  const profileSection = profileRows
+    ? `
+  <h2>Indicator profile</h2>
+  <table class="profile">
+    <tbody>${profileRows}</tbody>
+  </table>`
+    : "";
+
+  const assessmentSection =
+    report.maliciousnessParagraph.trim() || bullets
+      ? `
+  <h2>Maliciousness assessment</h2>
+  ${
+    report.maliciousnessParagraph.trim()
+      ? `<p>${escapeHtml(report.maliciousnessParagraph)}</p>`
+      : ""
+  }
+  ${bullets ? `<ul class="findings">${bullets}</ul>` : ""}`
+      : "";
+
+  const rationaleSection =
+    report.rationaleLines && report.rationaleLines.length > 0
+      ? `<h2>Per-evidence rationale</h2><ul class="findings">${report.rationaleLines
+          .map((line) => `<li>${escapeHtml(line)}</li>`)
+          .join("")}</ul>`
+      : "";
+
+  const environmentSection = report.environmentParagraph.trim()
+    ? `
+  <h2>Environment relationship</h2>
+  <p>${escapeHtml(report.environmentParagraph)}</p>`
+    : "";
+
+  const observationsSection = tableBody
+    ? `
+  <h2>Environment observations</h2>
+  <table class="observations">
+    <thead>
+      <tr>
+        <th>Indicator</th>
+        <th>Type</th>
+        <th>Source in environment</th>
+        <th>First observed</th>
+        <th>Last observed</th>
+      </tr>
+    </thead>
+    <tbody>${tableBody}</tbody>
+  </table>`
+    : "";
+
   return `
   <div class="brand-header" style="display:flex;align-items:center;gap:0.65rem;margin-bottom:1.25rem;">
     <img src="${escapeHtml(BRAND_APP_URL.replace(/\/$/, ""))}/brand/globe-mark.png" alt="" width="40" height="40" style="width:40px;height:40px;" />
     <div>
       <div style="font-size:1rem;font-weight:600;letter-spacing:0.04em;">${escapeHtml(BRAND_WORDMARK)}</div>
-      <div class="meta" style="margin:0;">Indicator assessment report</div>
+      <div class="meta" style="margin:0;">${escapeHtml(kindLabel)}</div>
     </div>
   </div>
   ${tlp ? `<div class="tlp-banner">${escapeHtml(tlp)}</div>` : ""}
@@ -550,39 +612,11 @@ function reportBodyHtml(report: IndicatorReport): string {
     <div class="key-finding-text">${escapeHtml(report.headline)}</div>
   </div>
   ${briefSection}
-
-  <h2>Indicator profile</h2>
-  <table class="profile">
-    <tbody>${profileRows}</tbody>
-  </table>
-
-  <h2>Maliciousness assessment</h2>
-  <p>${escapeHtml(report.maliciousnessParagraph)}</p>
-  ${bullets ? `<ul class="findings">${bullets}</ul>` : ""}
-  ${
-    report.rationaleLines && report.rationaleLines.length > 0
-      ? `<h2>Per-evidence rationale</h2><ul class="findings">${report.rationaleLines
-          .map((line) => `<li>${escapeHtml(line)}</li>`)
-          .join("")}</ul>`
-      : ""
-  }
-
-  <h2>Environment relationship</h2>
-  <p>${escapeHtml(report.environmentParagraph)}</p>
-
-  <h2>Environment observations</h2>
-  <table class="observations">
-    <thead>
-      <tr>
-        <th>Indicator</th>
-        <th>Type</th>
-        <th>Source in environment</th>
-        <th>First observed</th>
-        <th>Last observed</th>
-      </tr>
-    </thead>
-    <tbody>${tableBody}</tbody>
-  </table>`;
+  ${profileSection}
+  ${assessmentSection}
+  ${rationaleSection}
+  ${environmentSection}
+  ${observationsSection}`;
 }
 
 const REPORT_STYLES = `
@@ -720,15 +754,92 @@ ${reportBodyHtml(report)}
 
 export function indicatorReportFilename(
   report: IndicatorReport,
-  extension: "doc" | "html" | "pdf"
+  extension: "doc" | "html" | "pdf" | "md"
 ): string {
-  const slug = report.title
-    .replace(/^Indicator report · /, "")
+  const valueSlug = (
+    report.indicatorValue?.trim() ||
+    report.title
+      .replace(/^Executive brief · /, "")
+      .replace(/^Technical assessment · /, "")
+      .replace(/^Indicator report · /, "")
+  )
     .replace(/[^a-z0-9]+/gi, "-")
     .replace(/^-|-$/g, "")
     .toLowerCase();
   const date = report.generatedAt.slice(0, 10);
-  return `indicator-report-${slug || "ioc"}-${date}.${extension}`;
+  const audienceSlug = report.audience
+    ? `${reportAudienceFilenameSlug(report.audience)}-`
+    : "";
+  return `indicator-report-${audienceSlug}${valueSlug || "ioc"}-${date}.${extension}`;
+}
+
+/** Plain Markdown — ticket notes, Confluence, or print-to-PDF from an editor. */
+export function indicatorReportMarkdown(report: IndicatorReport): string {
+  const kindLabel =
+    (report.audience && REPORT_AUDIENCE_LABEL[report.audience]) ||
+    "Indicator assessment report";
+  const tlp = reportSensitivityFromReport(report);
+  const lines: string[] = [
+    `# ${report.indicatorValue?.trim() || report.title}`,
+    "",
+    `_${kindLabel}_ · Generated ${formatReportTimestamp(report.generatedAt)}${
+      report.engineVersion ? ` · engine ${report.engineVersion}` : ""
+    }`,
+  ];
+  if (tlp) lines.push("", `**${tlp}**`);
+  lines.push("", "## Key finding", "", report.headline || "Assessment pending");
+
+  if (report.briefSummary?.trim() || (report.briefBullets?.length ?? 0) > 0) {
+    lines.push("", "## Intel brief");
+    if (report.briefSummary?.trim()) lines.push("", report.briefSummary.trim());
+    for (const bullet of report.briefBullets ?? []) lines.push(`- ${bullet}`);
+  }
+
+  if (report.profileRows.length > 0) {
+    lines.push("", "## Indicator profile", "");
+    for (const row of report.profileRows) {
+      lines.push(`- **${row.label}:** ${row.value}`);
+    }
+  }
+
+  if (report.maliciousnessParagraph.trim() || report.assessmentBullets.length > 0) {
+    lines.push("", "## Maliciousness assessment");
+    if (report.maliciousnessParagraph.trim()) {
+      lines.push("", report.maliciousnessParagraph.trim());
+    }
+    for (const bullet of report.assessmentBullets) lines.push(`- ${bullet}`);
+  }
+
+  if (report.rationaleLines && report.rationaleLines.length > 0) {
+    lines.push("", "## Per-evidence rationale");
+    for (const line of report.rationaleLines) lines.push(`- ${line}`);
+  }
+
+  if ((report.mitreTechniques?.length ?? 0) > 0) {
+    lines.push("", "## ATT&CK techniques", "", report.mitreTechniques!.join(", "));
+  }
+
+  if (report.environmentParagraph.trim()) {
+    lines.push("", "## Environment relationship", "", report.environmentParagraph.trim());
+  }
+
+  if (report.tableRows.length > 0) {
+    lines.push(
+      "",
+      "## Environment observations",
+      "",
+      "| Indicator | Type | Source | First observed | Last observed |",
+      "| --- | --- | --- | --- | --- |"
+    );
+    for (const row of report.tableRows) {
+      lines.push(
+        `| ${row.indicator} | ${row.type} | ${row.source} | ${row.firstObserved} | ${row.lastObserved} |`
+      );
+    }
+  }
+
+  lines.push("");
+  return lines.join("\n");
 }
 
 /**

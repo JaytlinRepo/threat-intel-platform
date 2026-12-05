@@ -74,14 +74,14 @@ export const TASK_PROFILES: Record<AiTask, ModelProfile> = {
   "brief.synthesize": {
     task: "brief.synthesize",
     models: ["azure:default"],
-    maxTokens: 800,
+    maxTokens: 2500,
     temperature: 0.3,
     jsonObject: true,
   },
   "brief.thinking": {
     task: "brief.thinking",
     models: modelsForTask("brief.thinking"),
-    maxTokens: 280,
+    maxTokens: 1200,
     temperature: 0.35,
   },
   "brief.steps": {

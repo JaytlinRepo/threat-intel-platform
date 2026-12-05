@@ -13,7 +13,7 @@ export const metadata = {
 
 export default function ReviewPage() {
   return (
-    <div className="min-h-screen bg-transparent text-foreground">
+    <div className="flex min-h-screen flex-col bg-transparent text-foreground">
       <PageBrandHeader
         end={
           <div className="flex items-center gap-4">
@@ -29,7 +29,7 @@ export default function ReviewPage() {
         }
       />
 
-      <main className="mx-auto w-full max-w-xl px-6 py-20 md:py-28">
+      <main className="mx-auto w-full max-w-xl flex-1 px-6 py-20 md:py-28">
         <p className="text-[13px] uppercase tracking-[0.18em] text-foreground/60">Feedback</p>
         <h1 className="mt-3 text-3xl md:text-4xl font-medium tracking-[-0.025em] text-foreground">
           Leave a review
@@ -41,7 +41,7 @@ export default function ReviewPage() {
         <ReviewForm supportEmail={brandSupportEmail()} brandName={BRAND_NAME} />
       </main>
 
-      <footer className="border-t border-foreground/10">
+      <footer className="mt-auto border-t border-foreground/10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12 text-[13px] text-foreground/60">
           <span>{BRAND_LEGAL_NAME} · evidence-first · per-tenant by default</span>
           <BrandXFollowLink />

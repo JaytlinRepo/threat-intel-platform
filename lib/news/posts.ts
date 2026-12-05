@@ -1,7 +1,8 @@
 /**
  * Public Product News / Learn catalog for `/news`.
  * Longer-form capability and direction pieces — not the Releases changelog.
- * Newest first. Edit this file when shipping a story; no CMS in this pass.
+ * Newest first. Operator-authored stories live in this file.
+ * The Blog tab is the only CMS exception (see docs/decisions.md).
  */
 
 export const NEWS_PATH = "/news";
@@ -14,6 +15,9 @@ export const NEWS_CATEGORIES = [
 ] as const;
 
 export type NewsCategory = (typeof NEWS_CATEGORIES)[number];
+
+export const NEWS_TABS = [...NEWS_CATEGORIES, "blog"] as const;
+export type NewsTab = (typeof NEWS_TABS)[number];
 
 export type NewsPostLink = {
   href: string;
@@ -498,6 +502,10 @@ export function isNewsCategory(value: string): value is NewsCategory {
   return (NEWS_CATEGORIES as readonly string[]).includes(value);
 }
 
+export function isNewsTab(value: string): value is NewsTab {
+  return (NEWS_TABS as readonly string[]).includes(value);
+}
+
 /** Newest-first catalog (stable order of NEWS_POSTS). */
 export function listNewsPosts(): readonly NewsPost[] {
   return NEWS_POSTS;
@@ -523,7 +531,7 @@ export function formatNewsDate(isoDate: string): string {
   }).format(date);
 }
 
-export function formatNewsCategory(category: NewsCategory): string {
+export function formatNewsCategory(category: NewsTab): string {
   switch (category) {
     case "feature":
       return "Feature";
@@ -533,12 +541,14 @@ export function formatNewsCategory(category: NewsCategory): string {
       return "Walkthrough";
     case "direction":
       return "Direction";
+    case "blog":
+      return "Blog";
   }
 }
 
 /** Build `/news` with optional category filter and docs referrer. */
 export function newsIndexHref(options?: {
-  category?: NewsCategory | null;
+  category?: NewsTab | null;
   fromDocs?: boolean;
 }): string {
   const params = new URLSearchParams();
@@ -552,7 +562,7 @@ export function newsIndexHref(options?: {
 export function newsArticleHref(
   slug: string,
   options?: {
-    category?: NewsCategory | null;
+    category?: NewsTab | null;
     fromDocs?: boolean;
   }
 ): string {

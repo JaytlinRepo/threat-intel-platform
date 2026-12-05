@@ -2,15 +2,23 @@ import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getServerSession } from "next-auth";
 import { ArrowLeft } from "lucide-react";
 import { NewsChrome } from "@/components/news/news-chrome";
-import { CopyLinkButton } from "@/components/news/copy-link-button";
-import { BRAND_APP_URL, BRAND_NAME, BRAND_X_HANDLE } from "@/lib/brand";
+import { BlogArticlePage } from "@/components/news/blog-article-page";
+import { ShareBar } from "@/components/share/share-bar";
+import { authOptions } from "@/lib/auth/options";
+import { BRAND_NAME } from "@/lib/brand";
+import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
+import {
+  getPublishedBlogPost,
+  loadBlogPublisher,
+} from "@/lib/news/blog";
 import {
   formatNewsCategory,
   formatNewsDate,
   getNewsPost,
-  isNewsCategory,
+  isNewsTab,
   listNewsPosts,
   newsIndexHref,
 } from "@/lib/news/posts";
@@ -21,66 +29,84 @@ export function generateStaticParams(): NewsSlugParams[] {
   return listNewsPosts().map((post) => ({ slug: post.slug }));
 }
 
-/** Absolute canonical URL for a post — the shareable permalink. */
-function newsPostUrl(slug: string): string {
-  return `${BRAND_APP_URL}/news/${slug}`;
-}
+export const dynamicParams = true;
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
   params: NewsSlugParams;
-}): Metadata {
+}): Promise<Metadata> {
   const post = getNewsPost(params.slug);
-  if (!post) {
+  if (post) {
+    const canonical = `/news/${post.slug}`;
+    return {
+      metadataBase: shareMetadataBase(),
+      title: `${post.title} · News · ${BRAND_NAME}`,
+      description: post.dek,
+      ...publicPageShareMetadata(canonical, {
+        title: post.title,
+        description: post.dek,
+        publishedTime: post.date,
+      }),
+    };
+  }
+
+  const blog = await getPublishedBlogPost(params.slug);
+  if (!blog) {
     return { title: `News · ${BRAND_NAME}` };
   }
-  const canonical = `/news/${post.slug}`;
-  const ogImage = post.heroImage
-    ? [{ url: post.heroImage.src, alt: post.heroImage.alt }]
-    : undefined;
+  const canonical = `/news/${blog.slug}`;
+  const publishedTime = (blog.publishedAt ?? blog.createdAt).toISOString();
+  const description = blog.dek || blog.title;
   return {
-    metadataBase: new URL(BRAND_APP_URL),
-    title: `${post.title} · News · ${BRAND_NAME}`,
-    description: post.dek,
-    alternates: { canonical },
-    openGraph: {
-      type: "article",
-      title: post.title,
-      description: post.dek,
-      url: canonical,
-      siteName: BRAND_NAME,
-      publishedTime: post.date,
-      images: ogImage,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: post.title,
-      description: post.dek,
-      site: `@${BRAND_X_HANDLE}`,
-      creator: `@${BRAND_X_HANDLE}`,
-      images: post.heroImage ? [post.heroImage.src] : undefined,
-    },
+    metadataBase: shareMetadataBase(),
+    title: `${blog.title} · News · ${BRAND_NAME}`,
+    description,
+    ...publicPageShareMetadata(canonical, {
+      title: blog.title,
+      description,
+      publishedTime,
+    }),
   };
 }
 
-export default function NewsArticlePage({
+export default async function NewsArticlePage({
   params,
   searchParams,
 }: {
   params: NewsSlugParams;
   searchParams?: { from?: string | string[]; category?: string | string[] };
 }) {
-  const post = getNewsPost(params.slug);
-  if (!post) notFound();
-
-  const fromRaw = searchParams?.from;
-  const fromDocs = (Array.isArray(fromRaw) ? fromRaw[0] : fromRaw) === "docs";
   const categoryRaw = Array.isArray(searchParams?.category)
     ? searchParams?.category[0]
     : searchParams?.category;
   const listCategory =
-    categoryRaw && isNewsCategory(categoryRaw) ? categoryRaw : null;
+    categoryRaw && isNewsTab(categoryRaw) ? categoryRaw : null;
+  const fromDocs = (Array.isArray(searchParams?.from)
+    ? searchParams?.from[0]
+    : searchParams?.from) === "docs";
+
+  const codePost = getNewsPost(params.slug);
+  if (!codePost) {
+    const blogPost = await getPublishedBlogPost(params.slug);
+    if (!blogPost) notFound();
+    const session = await getServerSession(authOptions);
+    const publisher = session?.userId
+      ? await loadBlogPublisher(session.userId)
+      : null;
+    const canEdit =
+      publisher?.canPublishBlog === true &&
+      publisher.userId === blogPost.authorUserId;
+    return (
+      <BlogArticlePage
+        post={blogPost}
+        listCategory={listCategory}
+        fromDocs={fromDocs}
+        canEdit={canEdit}
+      />
+    );
+  }
+  const post = codePost;
   const backHref = newsIndexHref({
     category: listCategory,
     fromDocs,
@@ -118,7 +144,11 @@ export default function NewsArticlePage({
           </h1>
           <p className="text-[17px] leading-relaxed text-foreground/75">{post.dek}</p>
           <div className="pt-1">
-            <CopyLinkButton url={newsPostUrl(post.slug)} />
+            <ShareBar
+              path={`/news/${post.slug}`}
+              title={post.title}
+              text={post.dek}
+            />
           </div>
         </header>
 

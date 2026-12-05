@@ -7,20 +7,25 @@ import { DocsGuideTabs } from "@/components/docs/docs-guide-tabs";
 import { DocsSearchBar } from "@/components/docs/docs-search-bar";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
 import { LandingNav } from "@/components/landing/landing-nav";
+import { ContentWatermark } from "@/components/share/content-watermark";
+import { ShareBar } from "@/components/share/share-bar";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { BRAND_NAME } from "@/lib/brand";
+import { getDocsSharePage } from "@/lib/share/docs-pages";
 import { productHref } from "@/lib/marketing/products";
 
 export function DocsChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const showGuideTabs = pathname === "/docs" || pathname.startsWith("/docs/");
+  const sharePage = getDocsSharePage(pathname);
 
   return (
-    <div className="min-h-screen bg-transparent text-foreground">
+    <div className="flex min-h-screen flex-col bg-transparent text-foreground">
       <LandingNav />
-      <div className="px-4 pt-4 pb-8">
-        <div className="relative isolate overflow-hidden rounded-[24px] border border-foreground/10 bg-background">
+      <div className="flex flex-1 flex-col px-4 pt-4 pb-8">
+        <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-foreground/10 bg-background">
           <BrandAmbientWash heightClassName="h-[320px]" />
+          <div className="relative z-10 flex flex-1 flex-col">
           {showGuideTabs ? (
             <div className="border-b border-foreground/10">
               <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -30,15 +35,26 @@ export function DocsChrome({ children }: { children: React.ReactNode }) {
                   </span>
                   <DocsGuideTabs />
                 </div>
-                <DocsSearchBar className="sm:ml-4" />
+                <div className="flex flex-col items-stretch gap-3 sm:ml-4 sm:items-end">
+                  <DocsSearchBar />
+                  <ShareBar
+                    path={pathname}
+                    title={sharePage?.title ?? `${BRAND_NAME} documentation`}
+                    text={sharePage?.dek}
+                  />
+                </div>
               </div>
             </div>
           ) : null}
           {children}
+          <div className="mt-auto">
+            <ContentWatermark />
+          </div>
+          </div>
         </div>
       </div>
 
-      <footer className="border-t border-foreground/10">
+      <footer className="mt-auto border-t border-foreground/10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12 text-[13px] text-foreground/70">
           <Link href="/" className="flex items-center gap-2">
             <Shield className="h-3.5 w-3.5 text-foreground" />

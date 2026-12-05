@@ -50,9 +50,9 @@ export default async function LandingPage() {
   const showDesktopDownloads = desktopDownloadsEnabled();
   const viewCount = await recordAndGetLandingPageViews();
   return (
-    <div className="min-h-screen bg-transparent text-foreground">
+    <div className="flex min-h-screen flex-col bg-transparent text-foreground">
       <LandingNav />
-      <main>
+      <main className="flex-1">
         <Hero />
         <WalkthroughSection />
         <CoreProducts />
@@ -766,7 +766,7 @@ function Footer({
   viewCount: number | null;
 }) {
   return (
-    <footer className="border-t border-foreground/10">
+    <footer className="mt-auto border-t border-foreground/10">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12 text-[13px] text-foreground/70">
         <div className="flex flex-wrap items-center gap-2">
           <Shield className="h-3.5 w-3.5 text-foreground" />

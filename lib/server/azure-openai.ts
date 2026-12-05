@@ -132,6 +132,31 @@ export function usesAzureResponsesApi(endpoint: string): boolean {
   return e.includes("services.ai.azure.com") || e.includes("/openai/v1");
 }
 
+/** Claude (and other Anthropic deployments on Foundry) reject `temperature`. */
+export function modelAcceptsTemperature(deployment: string): boolean {
+  const id = deployment.trim().toLowerCase();
+  return !id.includes("claude") && !id.includes("sonnet");
+}
+
+export function buildAzureResponsesRequestBody(
+  model: string,
+  messages: ChatMessage[],
+  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number }
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model,
+    input: toResponsesInputItems(messages),
+    max_output_tokens: opts?.maxTokens ?? 600,
+  };
+  if (modelAcceptsTemperature(model)) {
+    body.temperature = opts?.temperature ?? 0;
+  }
+  if (opts?.jsonObject) {
+    body.text = { format: { type: "json_object" } };
+  }
+  return body;
+}
+
 export function isAzureOpenAiConfigured(): boolean {
   return readAzureOpenAiConfig() !== null;
 }
@@ -171,15 +196,16 @@ function extractResponsesText(data: {
   const direct = data.output_text?.trim();
   if (direct) return unwrapModelText(direct);
 
+  const chunks: string[] = [];
   for (const item of data.output ?? []) {
-    if (item.type !== "message") continue;
+    if (item.type && item.type !== "message") continue;
     for (const part of item.content ?? []) {
-      if (part.type === "output_text" && part.text?.trim()) {
-        return unwrapModelText(part.text);
-      }
+      const text = typeof part.text === "string" ? part.text.trim() : "";
+      if (text) chunks.push(text);
     }
   }
-  return null;
+  if (chunks.length === 0) return null;
+  return unwrapModelText(chunks.join("\n"));
 }
 
 /** Claude (and some other models) wrap JSON in ``` fences despite json_object format. */
@@ -314,13 +340,7 @@ async function azureResponsesCompletion(
       "api-key": config.apiKey,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      model,
-      input: toResponsesInputItems(messages),
-      temperature: opts?.temperature ?? 0,
-      max_output_tokens: opts?.maxTokens ?? 600,
-      ...(opts?.jsonObject ? { text: { format: { type: "json_object" } } } : {}),
-    }),
+    body: JSON.stringify(buildAzureResponsesRequestBody(model, messages, opts)),
     signal: opts?.signal,
   });
 
@@ -329,16 +349,26 @@ async function azureResponsesCompletion(
   }
 
   const data = (await res.json()) as {
+    status?: string;
+    error?: { message?: string };
+    incomplete_details?: { reason?: string };
     output_text?: string;
     output?: { type?: string; content?: { type?: string; text?: string }[] }[];
     usage?: {
       input_tokens?: number;
       output_tokens?: number;
       total_tokens?: number;
+      output_tokens_details?: { reasoning_tokens?: number };
     };
   };
   const content = extractResponsesText(data);
-  if (!content) throw new Error("Azure OpenAI returned an empty response");
+  if (!content) {
+    const outputTypes = (data.output ?? []).map((item) => item.type ?? "unknown").join(",") || "none";
+    const reason = data.incomplete_details?.reason ?? data.error?.message ?? data.status ?? "no_text";
+    throw new Error(
+      `Azure OpenAI returned an empty response (${reason}; output=${outputTypes})`
+    );
+  }
   const inputFallback = messages.map((m) => chatMessageText(m.content)).join("\n");
   return {
     content,
@@ -371,8 +401,10 @@ async function azureClassicChatCompletion(
     },
     body: JSON.stringify({
       messages: messages.map((m) => ({ role: m.role, content: toClassicContent(m.content) })),
-      temperature: opts?.temperature ?? 0,
       max_tokens: opts?.maxTokens ?? 600,
+      ...(modelAcceptsTemperature(deployment)
+        ? { temperature: opts?.temperature ?? 0 }
+        : {}),
       ...(opts?.jsonObject ? { response_format: { type: "json_object" } } : {}),
     }),
     signal: opts?.signal,
