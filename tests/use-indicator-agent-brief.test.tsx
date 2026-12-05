@@ -258,7 +258,7 @@ describe("useIndicatorAgentBrief thinking", () => {
       await new Promise((r) => setTimeout(r, 2900));
     });
 
-    await waitFor(() => expect(result.current.brief?.headline).toBe("Block"));
+    await waitFor(() => expect(result.current.brief?.headline).toBe("Block."));
     expect(result.current.source).toBe("deterministic");
     expect(result.current.thinkingActive).toBe(false);
   }, 10000);
@@ -297,7 +297,7 @@ describe("useIndicatorAgentBrief thinking", () => {
       await vi.advanceTimersByTimeAsync(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS + 3_000);
     });
 
-    expect(result.current.brief?.headline).toBe("Block");
+    expect(result.current.brief?.headline).toBe("Block.");
     expect(result.current.source).toBe("deterministic");
 
     await act(async () => {

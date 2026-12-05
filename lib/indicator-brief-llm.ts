@@ -2,6 +2,7 @@
 
 import { BRIEF_SYNTHESIZE_SYSTEM_PROMPT } from "@/lib/ai/prompts/brief-synthesize";
 import { completeForTask } from "@/lib/ai/model-gateway";
+import { formatAgentBriefProse } from "./indicator-brief-prose";
 import type { IndicatorAgentBrief, IndicatorBriefToolContext } from "./indicator-brief-types";
 import { toolContextForLlm } from "./indicator-brief-types";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
@@ -68,12 +69,12 @@ export function parseAgentBriefPayload(
 
   if (bullets.length === 0) return null;
 
-  return {
+  return formatAgentBriefProse({
     headline,
     summary,
     bullets,
     sourceLinks: filterSourceLinks(allowedSourceLinks, allowedSourceLinks),
-  };
+  });
 }
 
 function formatToolContext(ctx: IndicatorBriefToolContext): string {

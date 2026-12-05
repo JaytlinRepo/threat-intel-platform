@@ -161,7 +161,7 @@ describe("useIdeBrief", () => {
     ensureBriefMock.mockRejectedValue(new Error("Azure unavailable"));
     const { result } = renderHook(() => useIdeBrief(makeSession()));
 
-    await waitFor(() => expect(result.current.brief?.headline).toBe("Block this IP"));
+    await waitFor(() => expect(result.current.brief?.headline).toBe("Block this IP."));
     expect(result.current.source).toBe("deterministic");
     expect(result.current.thinkingActive).toBe(false);
   });

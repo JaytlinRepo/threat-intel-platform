@@ -40,6 +40,7 @@ describe("IndicatorIntelSynthesis", () => {
     );
 
     expect(screen.getByText("Assessment")).toBeInTheDocument();
+    expect(screen.getByText("Investigation assistant")).toBeInTheDocument();
     expect(screen.getByText(/Looking at 203\.0\.113\.10/)).toBeInTheDocument();
     expect(screen.queryByText("Block this IP")).not.toBeInTheDocument();
   });
@@ -65,7 +66,8 @@ describe("IndicatorIntelSynthesis", () => {
     );
 
     expect(screen.getByText("Assessment")).toBeInTheDocument();
-    expect(screen.getByText("Block this IP")).toBeInTheDocument();
+    expect(screen.getByText("Investigation assistant")).toBeInTheDocument();
+    expect(screen.getByText("Block this IP.")).toBeInTheDocument();
     expect(screen.queryByText("Finished synthesis.")).not.toBeInTheDocument();
   });
 });

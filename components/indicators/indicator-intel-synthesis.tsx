@@ -40,10 +40,11 @@ export function IndicatorIntelSynthesis({
     <div className="space-y-3">
       {showThinkingInAssessment && (
         <section className="rounded-xl border border-foreground/10 overflow-hidden">
-          <div className="border-b border-foreground/12 px-4 py-3 md:px-5">
+          <div className="flex items-baseline justify-between gap-3 border-b border-foreground/12 px-4 py-3 md:px-5">
             <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
               Assessment
             </span>
+            <span className="text-[12px] text-foreground/55">Investigation assistant</span>
           </div>
           <div className="p-4 md:p-5">
             <IndicatorBriefThinkingBlock

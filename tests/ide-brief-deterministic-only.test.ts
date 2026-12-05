@@ -51,6 +51,6 @@ describe("IDE_BRIEF_DETERMINISTIC_ONLY", () => {
 
     const result = await generateIndicatorBriefResponse(toolContext, []);
     expect(result.source).toBe("deterministic");
-    expect(result.brief.headline).toBe("Block this IP");
+    expect(result.brief.headline).toBe("Block this IP.");
   });
 });

@@ -32,7 +32,7 @@ const sampleProfile: IndicatorIntelProfile = {
 describe("buildDeterministicAgentBrief", () => {
   it("maps intel profile to agent brief shape", () => {
     const brief = buildDeterministicAgentBrief(sampleProfile);
-    expect(brief.headline).toBe("High · C2 IP");
+    expect(brief.headline).toBe("High · C2 IP.");
     expect(brief.bullets).toEqual(sampleProfile.unifiedBullets);
     expect(brief.sourceLinks).toHaveLength(1);
   });

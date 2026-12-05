@@ -5,7 +5,8 @@ import { EntityLink } from "@/components/shell/entity-overlay";
 import type { ContextLink } from "@/lib/indicator-open-context";
 import { nonAssociationPlatformLinks } from "@/lib/indicator-association-links";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
-import type { IndicatorAgentBrief } from "@/lib/indicator-brief-types";
+import { ensureTerminalPeriod, formatAgentBriefProse } from "@/lib/indicator-brief-prose";
+import type { IndicatorAgentBrief, IndicatorBriefSource } from "@/lib/indicator-brief-types";
 import type { EntityKind } from "@/lib/entity-overlay-paths";
 import {
   ArrowRight,
@@ -123,15 +124,20 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
 export function IndicatorIntelBrief({
   profile,
   agentBrief,
+  briefSource = "azure",
   embedded = false,
 }: {
   profile: IndicatorIntelProfile;
   agentBrief: IndicatorAgentBrief | null;
+  /** Who wrote the Assessment — Lookup hydrates azure only. */
+  briefSource?: IndicatorBriefSource;
   /** When nested inside a parent card, skip chrome and duplicate headline. */
   embedded?: boolean;
 }) {
-  const brief = agentBrief;
-  if (!brief) return null;
+  if (!agentBrief) return null;
+  const brief = formatAgentBriefProse(agentBrief);
+  const authorLabel =
+    briefSource === "deterministic" ? "Vendor context" : "Investigation assistant";
 
   const externalBullets = profile.external.bullets;
   const associatedFileBullets = (profile.enrichmentResult?.sources ?? [])
@@ -157,17 +163,18 @@ export function IndicatorIntelBrief({
     seenBullet.add(key);
     mergedBullets.push(line);
   }
-  const bullets = mergedBullets.map(stripTagSegments);
+  const bullets = mergedBullets.map(stripTagSegments).map(ensureTerminalPeriod);
 
   const Wrapper = embedded ? "div" : "section";
 
   return (
     <Wrapper className={embedded ? undefined : "rounded-xl border border-foreground/10 overflow-hidden"}>
       {!embedded && (
-        <div className="border-b border-foreground/12 px-4 py-3 md:px-5">
+        <div className="flex items-baseline justify-between gap-3 border-b border-foreground/12 px-4 py-3 md:px-5">
           <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Assessment
           </span>
+          <span className="text-[12px] text-foreground/55">{authorLabel}</span>
         </div>
       )}
 

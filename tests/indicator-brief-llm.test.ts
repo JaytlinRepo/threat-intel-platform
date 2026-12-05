@@ -31,8 +31,10 @@ describe("parseAgentBriefPayload", () => {
       links
     );
 
-    expect(brief?.headline).toContain("Monitor");
+    expect(brief?.headline).toBe("Monitor this IP — Clean vendor signals.");
+    expect(brief?.summary.endsWith(".")).toBe(true);
     expect(brief?.bullets).toHaveLength(2);
+    expect(brief?.bullets[1]).toBe("Monitor before blocking.");
     expect(brief?.sourceLinks).toEqual(links);
   });
 

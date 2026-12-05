@@ -136,6 +136,13 @@ describe("IDE brief synthesis guardrails (static)", () => {
     expect(lookupDetailSource).not.toContain("LookupInstantAssessment");
     expect(lookupDetailSource).toContain("ThinkingNarration");
     expect(lookupDetailSource).toContain("IndicatorIntelBrief");
+    expect(lookupDetailSource).toContain("briefSource={briefSource}");
+    expect(lookupDetailSource).toContain("Investigation assistant");
+  });
+
+  it("hydrates Assessment only from azure session briefs", () => {
+    expect(ideBriefHookSource).toContain('sessionBrief.source !== "azure"');
+    expect(ideBriefHookSource).toContain("if (!sessionBrief || sessionBrief.source !== \"azure\") return null;");
   });
 
   it("InstantAssessment refuses facts+thinking composition (belt-and-suspenders)", () => {
@@ -212,5 +219,29 @@ describe("IDE brief synthesis guardrails (behavioral)", () => {
     await waitFor(() => expect(result.current.brief?.headline).toBe("AI: Block this IP"));
     expect(ensureBriefMock).not.toHaveBeenCalled();
     expect(result.current.showThinkingBlock).toBe(false);
+  });
+
+  it("does not hydrate a deterministic session brief as Assessment", async () => {
+    ensureBriefMock.mockImplementation(() => new Promise(() => {}));
+    const { result } = renderHook(() =>
+      useIdeBrief(
+        makeSession({
+          brief: {
+            ...azureResult,
+            source: "deterministic",
+            brief: {
+              headline: "Allow this IP",
+              summary: "Vendor context only",
+              bullets: ["GreyNoise benign"],
+              sourceLinks: [],
+            },
+          },
+        })
+      )
+    );
+
+    expect(result.current.brief).toBeNull();
+    expect(result.current.source).toBe("deterministic");
+    expect(ensureBriefMock).toHaveBeenCalledTimes(1);
   });
 });

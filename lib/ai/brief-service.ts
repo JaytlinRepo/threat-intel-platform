@@ -1,6 +1,7 @@
 import { orchestrateIndicatorBriefGeneration } from "@/lib/indicator-brief-orchestrator";
 import { isBriefGenerationAborted } from "@/lib/indicator-brief-abort";
 import { buildSynthesisThinkingTrace } from "@/lib/indicator-brief-thinking-trace";
+import { formatAgentBriefProse } from "@/lib/indicator-brief-prose";
 import type {
   IndicatorAgentBrief,
   IndicatorBriefSource,
@@ -24,12 +25,12 @@ export function deterministicBriefFromToolContext(
 
   const uniqueBullets = [...new Set(bullets.map((b) => b.trim()).filter(Boolean))].slice(0, 6);
 
-  return {
+  return formatAgentBriefProse({
     headline: ctx.platform.recommendation.actionLabel,
     summary: ctx.platform.narrativeSummary,
     bullets: uniqueBullets.length > 0 ? uniqueBullets : [ctx.platform.verdictLine],
     sourceLinks: ctx.sourceLinks,
-  };
+  });
 }
 
 export type GenerateIndicatorBriefResponse = {

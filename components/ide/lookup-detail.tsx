@@ -74,6 +74,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const {
     brief,
+    source: briefSource,
     synthesisLoading,
     thinkingLines,
     thinkingActive,
@@ -325,12 +326,18 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                   <IndicatorIntelBrief
                     profile={session.intelProfile}
                     agentBrief={brief}
+                    briefSource={briefSource}
                   />
                 ) : (
                   <section className={cn(BRAND_PANEL_CLASS, "p-4 md:p-5")}>
-                    <h3 className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
-                      Assessment
-                    </h3>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h3 className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
+                        Assessment
+                      </h3>
+                      <span className="text-[12px] text-foreground/55">
+                        Investigation assistant
+                      </span>
+                    </div>
                     {(thinkingActive || synthesisLoading) && thinkingLines.length > 0 ? (
                       <div className="mt-3">
                         <ThinkingNarration
