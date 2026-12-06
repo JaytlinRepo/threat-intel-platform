@@ -1,4 +1,4 @@
-/** Phone numbers for Lookup signup and MFA. Stored as E.164. */
+/** Phone numbers for Lookup signup and recovery. Stored as E.164. */
 
 import {
   callingCodeByIso,

@@ -7,7 +7,6 @@ import { ideGetMfaStatusAction } from "@/lib/ide/actions";
 export function AccountMfaSection() {
   const [loading, setLoading] = useState(true);
   const [available, setAvailable] = useState(false);
-  const [maskedPhone, setMaskedPhone] = useState<string | null>(null);
   const [maskedEmail, setMaskedEmail] = useState<string | null>(null);
 
   useEffect(() => {
@@ -20,7 +19,6 @@ export function AccountMfaSection() {
           return;
         }
         setAvailable(true);
-        setMaskedPhone(status.maskedPhone);
         setMaskedEmail("maskedEmail" in status ? status.maskedEmail : null);
       })
       .finally(() => {
@@ -40,9 +38,9 @@ export function AccountMfaSection() {
         Two-step verification
       </h2>
       <p className="mt-2 text-[14px] leading-relaxed text-foreground/70">
-        Each time you sign in, you choose a 6-digit code by text
-        {maskedPhone ? ` (${maskedPhone})` : ""} or email
-        {maskedEmail ? ` (${maskedEmail})` : ""}. No authenticator app required.
+        Each time you sign in, we email a 6-digit code to{" "}
+        {maskedEmail ?? "the address on this account"}. No authenticator app or
+        text message required.
       </p>
     </section>
   );

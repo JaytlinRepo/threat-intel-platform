@@ -60,15 +60,15 @@ describe("sessionNeedsInAppMfa", () => {
 });
 
 describe("pickMfaChannel", () => {
-  it("always lets the user choose text or email", () => {
-    expect(pickMfaChannel({ phone: "+15555550100" })).toBe("choose");
-    expect(pickMfaChannel({ phone: null })).toBe("choose");
+  it("always emails the signup address", () => {
+    expect(pickMfaChannel({ phone: "+15555550100" })).toBe("email");
+    expect(pickMfaChannel({ phone: null })).toBe("email");
   });
 });
 
 describe("mfaNeedsPhoneCapture", () => {
-  it("requires a phone when the account does not have one", () => {
-    expect(mfaNeedsPhoneCapture({ phone: null })).toBe(true);
+  it("does not require a phone for email-only sign-in MFA", () => {
+    expect(mfaNeedsPhoneCapture({ phone: null })).toBe(false);
     expect(mfaNeedsPhoneCapture({ phone: "+15555550100" })).toBe(false);
   });
 });

@@ -1,22 +1,16 @@
 /**
  * Required in-app MFA for Lookup accounts (password and social).
- * Entra/enterprise stays on the IdP. The user picks text or email. Existing
- * accounts without a phone must add one at MFA before a code is sent.
+ * Entra/enterprise stays on the IdP. Codes go to the signup email only —
+ * no SMS at sign-in.
  */
 
 import { randomBytes, randomInt } from "node:crypto";
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { getDb } from "@/lib/db/transaction-context";
-import {
-  withAuthLookupContext,
-  withAuthPhoneContext,
-  withTenantContext,
-} from "@/lib/db/tenant-context";
+import { withAuthLookupContext, withTenantContext } from "@/lib/db/tenant-context";
 import { decryptSecret, encryptSecret } from "@/lib/secrets/crypto";
 import { hashVerificationToken } from "@/lib/ide/usage";
 import { maskPhoneNumber } from "@/lib/auth/phone";
-import { sendMfaSms } from "@/lib/sms/send-verification-sms";
 import { sendMfaEmailMessage } from "@/lib/email/transactional";
 import {
   decodeBase32,
@@ -27,14 +21,9 @@ import {
 } from "@/lib/auth/totp";
 import {
   MFA_PATH,
-  MFA_PHONE_IN_USE_MESSAGE,
-  MFA_PHONE_REQUIRED_MESSAGE,
   maskEmailAddress,
-  mfaNeedsPhoneCapture,
   pickMfaChannel,
-  resolveMfaSmsPhone,
   type MfaChannel,
-  type MfaDeliveryChannel,
   type MfaFactors,
 } from "@/lib/auth/mfa-required";
 
@@ -122,27 +111,12 @@ function challengeView(
   };
 }
 
-async function deliverMfaCode(
-  channel: MfaDeliveryChannel,
+async function deliverMfaEmail(
   factors: MfaFactors,
   code: string,
   userId: string,
   tenantId: string
 ): Promise<{ delivered: boolean; devCode?: string }> {
-  if (channel === "sms") {
-    if (!factors.phone) return { delivered: false };
-    const delivery = await sendMfaSms({ phone: factors.phone, code }).catch(
-      (error: unknown) => {
-        console.error("[Auth] MFA SMS failed:", error);
-        return { delivered: false as const, devCode: undefined };
-      }
-    );
-    return {
-      delivered: delivery.delivered || Boolean(delivery.devCode),
-      devCode: delivery.devCode,
-    };
-  }
-
   const delivery = await sendMfaEmailMessage({
     email: factors.email,
     fullName: factors.fullName,
@@ -186,80 +160,25 @@ async function replaceChallenge(input: {
   return { publicToken };
 }
 
-async function phoneHeldByOtherUser(phone: string, userId: string): Promise<boolean> {
-  return withAuthPhoneContext(phone, async () => {
-    const row = await getDb().user.findFirst({
-      where: { phone },
-      select: { id: true },
-    });
-    return Boolean(row && row.id !== userId);
-  });
-}
-
-async function attachMfaPhone(
-  tenantId: string,
-  userId: string,
-  phone: string
-): Promise<MfaFactors> {
-  if (await phoneHeldByOtherUser(phone, userId)) {
-    throw new Error(MFA_PHONE_IN_USE_MESSAGE);
-  }
-  try {
-    await withTenantContext(tenantId, async () => {
-      await getDb().user.update({
-        where: { id: userId },
-        data: { phone, phoneVerifiedAt: null },
-      });
-    });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new Error(MFA_PHONE_IN_USE_MESSAGE);
-    }
-    throw error;
-  }
-  return loadMfaFactors(tenantId, userId);
-}
-
-async function issueOtpChallenge(
+async function issueEmailOtpChallenge(
   input: { userId: string; tenantId: string },
-  factors: MfaFactors,
-  requested: MfaDeliveryChannel
+  factors: MfaFactors
 ): Promise<MfaChallengeView> {
-  if (mfaNeedsPhoneCapture(factors)) {
-    throw new Error(MFA_PHONE_REQUIRED_MESSAGE);
-  }
-  let channel: MfaDeliveryChannel = requested;
   const code = generatePhoneOtp();
-  let delivery = await deliverMfaCode(
-    channel,
-    factors,
-    code,
-    input.userId,
-    input.tenantId
-  );
-  if (!delivery.delivered && channel === "sms") {
-    channel = "email";
-    delivery = await deliverMfaCode(
-      channel,
-      factors,
-      code,
-      input.userId,
-      input.tenantId
-    );
-  }
+  const delivery = await deliverMfaEmail(factors, code, input.userId, input.tenantId);
   if (!delivery.delivered) {
     throw new Error("We couldn't send a sign-in code. Try again in a few minutes.");
   }
   const created = await replaceChallenge({
     userId: input.userId,
     tenantId: input.tenantId,
-    channel,
+    channel: "email",
     phoneTokenHash: hashVerificationToken(code),
     phoneTokenExpiresAt: challengeExpiresAt(),
   });
   return challengeView(
     created.publicToken,
-    channel,
+    "email",
     factors,
     true,
     delivery.devCode
@@ -271,26 +190,7 @@ export async function startMfaChallenge(input: {
   tenantId: string;
 }): Promise<MfaChallengeView> {
   const factors = await loadMfaFactors(input.tenantId, input.userId);
-  const channel = pickMfaChannel(factors);
-  if (channel === "email") {
-    return issueOtpChallenge(input, factors, "email");
-  }
-  const created = await replaceChallenge({
-    userId: input.userId,
-    tenantId: input.tenantId,
-    channel: "choose",
-  });
-  return challengeView(created.publicToken, "choose", factors, false);
-}
-
-export async function saveMfaPhone(
-  publicToken: string,
-  phoneRaw: string
-): Promise<MfaChallengeView> {
-  const challenge = await loadChallengeOrThrow(publicToken);
-  const phone = resolveMfaSmsPhone(null, phoneRaw);
-  const factors = await attachMfaPhone(challenge.tenantId, challenge.userId, phone);
-  return challengeView(challenge.publicToken, "choose", factors, false);
+  return issueEmailOtpChallenge(input, factors);
 }
 
 export async function getMfaChallenge(publicToken: string) {
@@ -377,18 +277,6 @@ export async function completeMfaWithOtp(
     await bumpAttempts(challenge.id);
     throw new Error("Invalid or expired verification code");
   }
-  const factors = await loadMfaFactors(challenge.tenantId, challenge.userId);
-  if (mfaNeedsPhoneCapture(factors)) {
-    throw new Error(MFA_PHONE_REQUIRED_MESSAGE);
-  }
-  if (challenge.channel === "sms" && factors.phone) {
-    await withTenantContext(challenge.tenantId, async () => {
-      await getDb().user.updateMany({
-        where: { id: challenge.userId, phoneVerifiedAt: null },
-        data: { phoneVerifiedAt: new Date() },
-      });
-    });
-  }
   return { loginToken: await issueLoginTicket(challenge.id) };
 }
 
@@ -420,40 +308,19 @@ export async function completeMfaWithRecoveryCode(
 
 export async function resendMfaCode(
   publicToken: string,
-  channel?: MfaDeliveryChannel
+  _channel?: "email" | "sms"
 ): Promise<MfaChallengeView> {
   const challenge = await loadChallengeOrThrow(publicToken);
   const factors = await loadMfaFactors(challenge.tenantId, challenge.userId);
-  if (mfaNeedsPhoneCapture(factors)) {
-    throw new Error(MFA_PHONE_REQUIRED_MESSAGE);
-  }
-  let nextChannel: MfaDeliveryChannel =
-    channel ?? (challenge.channel === "sms" ? "sms" : "email");
   const code = generatePhoneOtp();
-  let delivery = await deliverMfaCode(
-    nextChannel,
-    factors,
-    code,
-    challenge.userId,
-    challenge.tenantId
-  );
-  if (!delivery.delivered && nextChannel === "sms") {
-    nextChannel = "email";
-    delivery = await deliverMfaCode(
-      nextChannel,
-      factors,
-      code,
-      challenge.userId,
-      challenge.tenantId
-    );
-  }
+  const delivery = await deliverMfaEmail(factors, code, challenge.userId, challenge.tenantId);
   if (!delivery.delivered) {
     throw new Error("We couldn't send a sign-in code. Try again in a few minutes.");
   }
   await prisma.mfaLoginChallenge.update({
     where: { id: challenge.id },
     data: {
-      channel: nextChannel,
+      channel: "email",
       phoneTokenHash: hashVerificationToken(code),
       phoneTokenExpiresAt: challengeExpiresAt(),
       attempts: 0,
@@ -461,7 +328,7 @@ export async function resendMfaCode(
   });
   return challengeView(
     challenge.publicToken,
-    nextChannel,
+    "email",
     factors,
     true,
     delivery.devCode

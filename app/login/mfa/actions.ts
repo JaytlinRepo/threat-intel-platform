@@ -7,7 +7,6 @@ import { withAuthDatabaseFallback } from "@/lib/auth/db-resilience";
 import {
   completeMfaWithOtp,
   resendMfaCode,
-  saveMfaPhone,
   startMfaChallenge,
   type MfaChallengeView,
 } from "@/lib/auth/mfa";
@@ -74,17 +73,6 @@ export async function resendMfaCodeAction(
 ): Promise<MfaActionResult> {
   try {
     return await resendMfaCode(publicToken, channel);
-  } catch (error) {
-    return { error: publicAuthErrorMessage(error) };
-  }
-}
-
-export async function saveMfaPhoneAction(
-  publicToken: string,
-  phone: string
-): Promise<MfaActionResult> {
-  try {
-    return await saveMfaPhone(publicToken, phone);
   } catch (error) {
     return { error: publicAuthErrorMessage(error) };
   }

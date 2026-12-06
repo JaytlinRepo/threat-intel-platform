@@ -4,7 +4,6 @@ import { normalizePhoneNumber } from "@/lib/auth/phone";
 
 export const MFA_PATH = "/login/mfa";
 export const MFA_PHONE_REQUIRED_MESSAGE = "Enter a phone number to receive a text.";
-export const MFA_PHONE_IN_USE_MESSAGE = "That phone number is already in use.";
 
 export type MfaDeliveryChannel = "sms" | "email";
 export type MfaChannel = MfaDeliveryChannel | "choose";
@@ -31,12 +30,13 @@ export function maskEmailAddress(email: string): string {
   return `${local.slice(0, 1)}•••@${domain}`;
 }
 
+/** Sign-in MFA is email-only — the address the account signed up with. */
 export function pickMfaChannel(_factors?: Pick<MfaFactors, "phone">): MfaChannel {
-  return "choose";
+  return "email";
 }
 
-export function mfaNeedsPhoneCapture(factors: Pick<MfaFactors, "phone">): boolean {
-  return !factors.phone;
+export function mfaNeedsPhoneCapture(_factors: Pick<MfaFactors, "phone">): boolean {
+  return false;
 }
 
 /** Phone already on the account, or a number the user just entered. */

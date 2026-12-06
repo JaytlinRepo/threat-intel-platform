@@ -43,15 +43,6 @@ export async function sendPasswordResetSms(input: {
   return deliverSms(input.phone, body);
 }
 
-export async function sendMfaSms(input: {
-  phone: string;
-  code: string;
-}): Promise<SendVerificationSmsResult> {
-  const brand = process.env.NEXT_PUBLIC_BRAND_NAME ?? "Intellescope";
-  const body = `Your ${brand} sign-in code is ${input.code}. It expires in 10 minutes.`;
-  return deliverSms(input.phone, body);
-}
-
 async function deliverSms(phone: string, body: string): Promise<SendVerificationSmsResult> {
   if (twilioConfigured()) {
     const accountSid = process.env.TWILIO_ACCOUNT_SID!.trim();

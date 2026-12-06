@@ -258,8 +258,7 @@ export function LoginForm({
       }
       const next = new URLSearchParams();
       next.set("pending", result.publicToken);
-      next.set("channel", result.channel);
-      if (result.maskedPhone) next.set("phone", result.maskedPhone);
+      next.set("channel", "email");
       if ("maskedEmail" in result && result.maskedEmail) {
         next.set("email", result.maskedEmail);
       }

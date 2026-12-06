@@ -1167,11 +1167,11 @@ Seats no longer multiply price or included lookups. Ops enrollment still stores 
 
 **The call:** Lookup (password and Google/Microsoft) must complete a second factor on every sign-in, including accounts that already existed. No grandfathering. Enterprise/Entra stays on IdP Conditional Access — no second app prompt.
 
-**Channel:** After password/social, the user chooses phone or email for a 6-digit code. Phone is required at Lookup signup **and** at MFA for existing accounts that do not have one — they cannot skip to email until a number is on the account. Twilio failure falls back to email. No authenticator app is required.
+**Channel:** After password/social, we email a 6-digit code to the address the account signed up with. Sign-in MFA does **not** use SMS (Twilio A2P 30034 left US texts undelivered). Phone remains available for signup/recovery verification, not as a sign-in factor. No authenticator app is required.
 
 **Discipline test:** Password `authorize()` must not mint a JWT. Existing Lookup JWTs without `mfaSatisfied` must redirect to `/login/mfa`. Tests use fixture mailboxes only — never production users.
 
-**Gate (2026-11-26):** Production rolled this back behind `IN_APP_MFA_ENABLED=1`. Unset or `0` restores pre-MFA sign-in. Local work uses the flag on; do not ship required MFA until that local pass is done.
+**Gate:** `IN_APP_MFA_ENABLED=1` turns Lookup sign-in MFA on (email-only). Unset or `0` restores pre-MFA sign-in. Production ships the email path; SMS is not a sign-in factor.
 
 ---
 
