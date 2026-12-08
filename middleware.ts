@@ -31,6 +31,7 @@ const PUBLIC_PREFIXES = [
   "/review",
   "/docs",
   "/news",
+  "/academy",
   "/product",
   "/pricing",
   "/design-system",

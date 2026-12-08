@@ -79,6 +79,7 @@ describe("isLegalAcceptanceBypassPath", () => {
     expect(isLegalAcceptanceBypassPath("/contact")).toBe(true);
     expect(isLegalAcceptanceBypassPath("/news")).toBe(true);
     expect(isLegalAcceptanceBypassPath("/news/any-slug")).toBe(true);
+    expect(isLegalAcceptanceBypassPath("/academy")).toBe(true);
   });
 
   it("does not bypass Lookup or enterprise app routes", () => {

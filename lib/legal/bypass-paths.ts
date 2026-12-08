@@ -12,5 +12,6 @@ export function isLegalAcceptanceBypassPath(pathname: string): boolean {
   if (pathname.startsWith("/contact")) return true;
   if (pathname.startsWith("/docs")) return true;
   if (pathname.startsWith("/news")) return true;
+  if (pathname.startsWith("/academy")) return true;
   return false;
 }

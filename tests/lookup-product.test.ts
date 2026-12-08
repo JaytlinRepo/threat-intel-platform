@@ -50,6 +50,7 @@ describe("lookup-product paths", () => {
     expect(isPublicSitePath("/news/blog/new")).toBe(true);
     expect(isPublicSitePath("/docs/releases")).toBe(true);
     expect(isPublicSitePath("/pricing")).toBe(true);
+    expect(isPublicSitePath("/academy")).toBe(true);
     expect(isPublicSitePath("/login")).toBe(false);
     expect(isPublicSitePath("/home")).toBe(false);
     expect(isPublicSitePath("/lookup")).toBe(false);

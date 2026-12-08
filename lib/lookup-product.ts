@@ -63,6 +63,7 @@ export function isLookupCallbackUrl(callbackUrl: string): boolean {
 /** Marketing / docs / news — signed-in users may stay here instead of bouncing to Lookup. */
 const PUBLIC_SITE_PREFIXES = [
   "/news",
+  "/academy",
   "/docs",
   "/pricing",
   "/contact",
