@@ -17,6 +17,7 @@ export function LandingNav() {
   const [isFloating, setIsFloating] = useState(false);
   const isDocs = pathname === "/docs" || pathname.startsWith("/docs/");
   const isNews = pathname === "/news" || pathname.startsWith("/news/");
+  const isAcademy = pathname === "/academy" || pathname.startsWith("/academy/");
   const isContact = pathname === "/contact" || pathname.startsWith("/contact/");
 
   useEffect(() => {
@@ -75,6 +76,18 @@ export function LandingNav() {
             aria-current={isNews ? "page" : undefined}
           >
             News
+          </Link>
+          <Link
+            href="/academy"
+            className={cn(
+              "inline-flex items-center transition-colors",
+              isAcademy
+                ? "font-medium text-foreground"
+                : "text-foreground/75 hover:text-foreground"
+            )}
+            aria-current={isAcademy ? "page" : undefined}
+          >
+            Academy
           </Link>
         </nav>
         <ThemeToggle compact className="hidden md:inline-flex" />

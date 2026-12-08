@@ -808,6 +808,9 @@ function Footer({
           <Link href="/news" className="hover:text-foreground">
             News
           </Link>
+          <Link href="/academy" className="hover:text-foreground">
+            Academy
+          </Link>
           <Link href="/docs/api" className="hover:text-foreground">
             API v1
           </Link>
