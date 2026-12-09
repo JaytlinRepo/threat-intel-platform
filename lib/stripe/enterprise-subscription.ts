@@ -153,6 +153,28 @@ export async function applyEnterpriseSubscriptionToTenant(input: {
   });
 }
 
+/**
+ * Detach billing from an enterprise tenant on cancellation. Runs inside
+ * `withTenantContext` + `getDb()` because the Tenant UPDATE RLS policy is gated
+ * on `app.tenant_id`; a bare `prisma.tenant.update` matches zero rows under RLS.
+ * Keeps `idePlan` / seats — sales may re-attach billing without re-enrolling.
+ */
+export async function clearEnterpriseSubscriptionForTenant(
+  tenantId: string
+): Promise<void> {
+  await withTenantContext(tenantId, async () => {
+    await getDb().tenant.update({
+      where: { id: tenantId },
+      data: {
+        stripeSubscriptionId: null,
+        stripePriceId: null,
+        billingStatus: "canceled",
+        billingPeriodEnd: null,
+      },
+    });
+  });
+}
+
 export interface EnsureEnterpriseSubscriptionInput {
   tenantId: string;
   companyName: string;
