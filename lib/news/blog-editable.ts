@@ -5,15 +5,15 @@
 
 import { isAllowedBlogUrl, renderBlogMarkdown } from "@/lib/news/render-blog-markdown";
 
-type HtmlNode =
-  | { kind: "text"; text: string }
-  | {
-      kind: "tag";
-      name: string;
-      attrs: Record<string, string>;
-      children: HtmlNode[];
-      selfClosing: boolean;
-    };
+type TagNode = {
+  kind: "tag";
+  name: string;
+  attrs: Record<string, string>;
+  children: HtmlNode[];
+  selfClosing: boolean;
+};
+
+type HtmlNode = { kind: "text"; text: string } | TagNode;
 
 export function markdownToEditableHtml(source: string): string {
   const html = renderBlogMarkdown(source).trim();
@@ -153,7 +153,7 @@ function serializeInlineNode(node: HtmlNode): string {
   return serializeInline(node.children);
 }
 
-function serializeImage(node: HtmlNode): string | null {
+function serializeImage(node: TagNode): string | null {
   const src = node.attrs.src?.trim() ?? "";
   if (!src || !isAllowedBlogUrl(src)) return null;
   const alt = node.attrs.alt?.trim() ?? "";
@@ -180,13 +180,13 @@ function collectText(nodes: HtmlNode[]): string {
     .join("");
 }
 
-function isBoldSpan(node: HtmlNode): boolean {
+function isBoldSpan(node: TagNode): boolean {
   if (node.name !== "span") return false;
   const style = node.attrs.style ?? "";
   return /font-weight\s*:\s*(bold|[6-9]00)/i.test(style);
 }
 
-function isItalicSpan(node: HtmlNode): boolean {
+function isItalicSpan(node: TagNode): boolean {
   if (node.name !== "span") return false;
   const style = node.attrs.style ?? "";
   return /font-style\s*:\s*italic/i.test(style);
