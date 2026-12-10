@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SwitchToggle } from "@/components/ui/switch-toggle";
-import { Textarea } from "@/components/ui/textarea";
+import { BlogBodyEditor } from "@/components/news/blog-body-editor";
+import { BlogFormatToolbar } from "@/components/news/blog-format-toolbar";
 import {
   saveBlogDraftAction,
   uploadBlogImageAction,
 } from "@/lib/news/blog-actions";
+import type { BlogFormatCommand } from "@/lib/news/blog-format";
 import { formatBlogArticleMarkdown } from "@/lib/news/format-blog-article";
 import { renderBlogMarkdown } from "@/lib/news/render-blog-markdown";
 import { writeBlogReviewDraft } from "@/lib/news/blog-review-draft";
@@ -36,8 +38,13 @@ export function BlogComposer({
   const router = useRouter();
   const markdownInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const formatCommandRef = useRef<((command: BlogFormatCommand) => void) | null>(
+    null
+  );
   const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState(initialBody);
+  const bodyRef = useRef(initialBody);
+  const [editorNonce, setEditorNonce] = useState(0);
   const [autoFormat, setAutoFormat] = useState(false);
   const [savedPostId, setSavedPostId] = useState(postId);
   const [error, setError] = useState<string | null>(null);
@@ -50,10 +57,19 @@ export function BlogComposer({
     didRestoreAutoFormat.current = true;
     if (window.localStorage.getItem(AUTO_FORMAT_KEY) !== "1") return;
     setAutoFormat(true);
-    setBody((current) =>
-      formatBlogArticleMarkdown(current, { title: initialTitle })
-    );
-  }, [initialTitle]);
+    replaceBody(formatBlogArticleMarkdown(initialBody, { title: initialTitle }));
+  }, [initialTitle, initialBody]);
+
+  function replaceBody(next: string) {
+    bodyRef.current = next;
+    setBody(next);
+    setEditorNonce((nonce) => nonce + 1);
+  }
+
+  function handleBodyChange(next: string) {
+    bodyRef.current = next;
+    setBody(next);
+  }
 
   const previewHtml = useMemo(() => {
     if (!autoFormat || !body.trim()) return "";
@@ -67,7 +83,7 @@ export function BlogComposer({
   function handleAutoFormatChange(checked: boolean) {
     setAutoFormat(checked);
     window.localStorage.setItem(AUTO_FORMAT_KEY, checked ? "1" : "0");
-    if (checked) setBody((current) => applyFormat(current));
+    if (checked) replaceBody(applyFormat(bodyRef.current));
   }
 
   function importMarkdown(file: File) {
@@ -83,10 +99,9 @@ export function BlogComposer({
     const reader = new FileReader();
     reader.onload = () => {
       const text = typeof reader.result === "string" ? reader.result : "";
-      setBody((current) => {
-        const merged = current.trim() ? `${current}\n\n${text}` : text;
-        return autoFormat ? applyFormat(merged) : merged;
-      });
+      const current = bodyRef.current;
+      const merged = current.trim() ? `${current}\n\n${text}` : text;
+      replaceBody(autoFormat ? applyFormat(merged) : merged);
       setError(null);
     };
     reader.readAsText(file);
@@ -108,19 +123,23 @@ export function BlogComposer({
       }
       setSavedPostId(result.postId);
       const snippet = `![${result.alt}](${result.url})`;
-      setBody((current) => {
-        const merged = current.trim() ? `${current}\n\n${snippet}\n` : `${snippet}\n`;
-        return autoFormat ? applyFormat(merged) : merged;
-      });
+      const current = bodyRef.current;
+      const merged = current.trim() ? `${current}\n\n${snippet}\n` : `${snippet}\n`;
+      replaceBody(autoFormat ? applyFormat(merged) : merged);
     } finally {
       setIsUploading(false);
     }
   }
 
   async function handleReview() {
+    const currentBody = bodyRef.current;
+    if (!currentBody.trim()) {
+      setError("Body is required.");
+      return;
+    }
     setIsSaving(true);
     setError(null);
-    const reviewBody = autoFormat ? applyFormat(body) : body;
+    const reviewBody = autoFormat ? applyFormat(currentBody) : currentBody;
     try {
       const result = await saveBlogDraftAction({
         postId: savedPostId,
@@ -203,16 +222,18 @@ export function BlogComposer({
             </p>
           </div>
         </div>
-        <Textarea
-          id="blog-body"
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          onBlur={() => {
-            if (autoFormat) setBody((current) => applyFormat(current));
-          }}
-          required
-          className="h-[22rem] max-h-[50vh] min-h-[12rem] resize-y overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words font-mono text-[14px] leading-relaxed"
-        />
+        <div>
+          <BlogFormatToolbar
+            onCommand={(command) => formatCommandRef.current?.(command)}
+          />
+          <BlogBodyEditor
+            id="blog-body"
+            value={body}
+            nonce={editorNonce}
+            onChange={handleBodyChange}
+            onCommandRef={formatCommandRef}
+          />
+        </div>
         {previewHtml ? (
           <div className="rounded-2xl border border-foreground/[0.08] px-5 py-6">
             <p className="text-[12px] uppercase tracking-[0.14em] text-foreground/55">
@@ -230,7 +251,8 @@ export function BlogComposer({
           </div>
         ) : null}
         <p className="text-[12px] text-foreground/65">
-          Markdown: headings, lists, links, and images. No character limit.
+          Select a word, then Bold or Italic. The word itself changes — you do
+          not type stars or Markdown.
         </p>
       </div>
       <input
