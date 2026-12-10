@@ -1,6 +1,14 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import { isValidCveId, normalizeCveId } from "@/lib/platform-feeds/cve-id";
-import { resetPlatformFeedRegistry, loadPlatformFeedSeed } from "@/lib/platform-feeds/registry";
+import {
+  getPlatformFeedCounts,
+  isOnKevCatalog,
+  loadPlatformFeedSeed,
+  replaceKevCatalog,
+  resetPlatformFeedRegistry,
+} from "@/lib/platform-feeds/registry";
+import { syncPlatformFeeds, resetKevCatalogFreshness } from "@/lib/platform-feeds/sync";
+import { SEED_KEV_ENTRIES } from "@/lib/platform-feeds/seed";
 import { materializeVulnerabilityEvidence } from "@/lib/platform-feeds/materialize";
 import {
   buildTenantCveStateFromLinks,
@@ -37,6 +45,32 @@ describe("materializeVulnerabilityEvidence", () => {
     const rows = materializeVulnerabilityEvidence("vuln_test", "CVE-2024-3400");
     expect(rows).toHaveLength(3);
     expect(rows.every((r) => r.subjectKind === "vulnerability")).toBe(true);
+  });
+});
+
+describe("syncPlatformFeeds KEV failure handling", () => {
+  beforeEach(() => {
+    resetPlatformFeedRegistry();
+    resetKevCatalogFreshness();
+  });
+
+  it("retains a populated KEV catalog when a re-sync fetch fails", async () => {
+    // Simulate a prior successful live sync: seed plus an extra live CVE.
+    const liveEntry = { ...SEED_KEV_ENTRIES[0], cveId: "CVE-2099-0001" };
+    replaceKevCatalog([...SEED_KEV_ENTRIES, liveEntry]);
+    const before = getPlatformFeedCounts().kev;
+
+    const originalFetch = global.fetch;
+    global.fetch = vi.fn().mockRejectedValue(new Error("network down")) as typeof fetch;
+    try {
+      const summary = await syncPlatformFeeds([]);
+      expect(summary.kevFetched).toBe(false);
+      // The transient failure must not clobber the live catalog down to seed.
+      expect(isOnKevCatalog("CVE-2099-0001")).toBe(true);
+      expect(getPlatformFeedCounts().kev).toBe(before);
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 });
 

@@ -35,15 +35,28 @@ describe("alienvaultOtxAdapter — lookup retry", () => {
       false_positive: [],
       validation: [],
     };
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(Object.assign(new Error("aborted"), { name: "AbortError" }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(okBody), {
+    // /general aborts on the first attempt then succeeds on retry; /malware
+    // (associated files, kicked in parallel) returns an empty list. The mock is
+    // URL-aware because the parallel /malware call would otherwise consume the
+    // abort meant for /general.
+    let generalCalls = 0;
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const href = typeof url === "string" ? url : url.toString();
+      if (href.includes("/malware")) {
+        return new Response(JSON.stringify({ data: [] }), {
           status: 200,
           headers: { "content-type": "application/json" },
-        })
-      );
+        });
+      }
+      generalCalls += 1;
+      if (generalCalls === 1) {
+        throw Object.assign(new Error("aborted"), { name: "AbortError" });
+      }
+      return new Response(JSON.stringify(okBody), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await alienvaultOtxAdapter.pull({
@@ -56,7 +69,7 @@ describe("alienvaultOtxAdapter — lookup retry", () => {
       },
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(generalCalls).toBe(2);
     expect(result.claims).toHaveLength(1);
     expect(result.claims[0]?.claimSummary).toContain("Emotet");
   });
