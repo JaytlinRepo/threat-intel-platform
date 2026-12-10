@@ -28,7 +28,9 @@ export interface LookupCommunityRemarkRecord {
   id: string;
   indicatorType: IndicatorType;
   normalizedValue: string;
-  userId: string;
+  // Remarks are a global cross-tenant table; the author is identified only by
+  // the truncated display name. The internal userId is never exposed to the
+  // client — it would let a caller correlate one author across indicators.
   authorName: string;
   remarkKind: LookupRemarkKind;
   body: string;
