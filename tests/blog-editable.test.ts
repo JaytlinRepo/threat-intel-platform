@@ -47,4 +47,21 @@ describe("editableHtmlToMarkdown", () => {
     ].join("\n");
     expect(editableHtmlToMarkdown(markdownToEditableHtml(source))).toBe(source);
   });
+
+  it("round-trips GitHub-flavored tables through the visual editor", () => {
+    const source = [
+      "Lead",
+      "",
+      "| IP | Score | Call |",
+      "| --- | ---: | --- |",
+      "| 1.2.3.4 | 109 | Ignore |",
+      "| 5.6.7.8 | **274** | Investigate |",
+      "",
+      "Close",
+    ].join("\n");
+    const html = markdownToEditableHtml(source);
+    expect(html).toContain("<table");
+    expect(html).toContain("<th");
+    expect(editableHtmlToMarkdown(html)).toBe(source);
+  });
 });

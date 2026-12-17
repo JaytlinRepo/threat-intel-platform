@@ -46,4 +46,44 @@ describe("blog markdown", () => {
   it("escapes raw HTML helper", () => {
     expect(escapeHtml(`<a href="x">`)).toBe("&lt;a href=&quot;x&quot;&gt;");
   });
+
+  it("renders GitHub-flavored tables instead of folding them into a paragraph", () => {
+    const html = renderBlogMarkdown(
+      [
+        "Lead sentence.",
+        "",
+        "| IP | Score | Call |",
+        "| --- | ---: | --- |",
+        "| 1.2.3.4 | 109 | Ignore |",
+        "| 5.6.7.8 | **274** | [Investigate](https://intellescope.io) |",
+        "",
+        "Closing sentence.",
+      ].join("\n")
+    );
+    expect(html).toContain("<table");
+    expect(html).toContain("<th");
+    expect(html).toContain("1.2.3.4");
+    expect(html).toContain("<strong>274</strong>");
+    expect(html).toContain('href="https://intellescope.io"');
+    expect(html).toContain("text-right");
+    expect(html).not.toMatch(/<p[^>]*>\| IP \|/);
+    expect(html).toMatch(/<p[^>]*>Lead sentence\.<\/p>/);
+    expect(html).toMatch(/<p[^>]*>Closing sentence\.<\/p>/);
+  });
+
+  it("escapes HTML inside table cells and drops javascript links", () => {
+    const html = renderBlogMarkdown(
+      "| Col |\n| --- |\n| <script>alert(1)</script> [x](javascript:alert(1)) |"
+    );
+    expect(html).toContain("&lt;script&gt;");
+    expect(html).not.toContain("<script>");
+    expect(html).not.toContain("javascript:");
+    expect(html).toContain("x");
+  });
+
+  it("does not treat a pipe in a sentence as a table", () => {
+    const html = renderBlogMarkdown("Use a | b as a choice, not a grid.");
+    expect(html).not.toContain("<table");
+    expect(html).toContain("Use a | b as a choice, not a grid.");
+  });
 });

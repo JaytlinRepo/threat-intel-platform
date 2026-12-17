@@ -1,9 +1,15 @@
 import { splitTextAroundImages } from "@/lib/news/format-blog-article";
+import {
+  readMarkdownTable,
+  type MarkdownTable,
+  type TableAlignment,
+} from "@/lib/news/blog-markdown-table";
 
 /**
  * Sanitize-and-render Markdown for public News blog bodies.
- * Headings, paragraphs, lists, links, images. No markdown dependency.
- * HTML is escaped; only http(s) and /api/news/blog/assets/ URLs are allowed.
+ * Headings, paragraphs, lists, links, images, GitHub-flavored tables.
+ * No markdown dependency. HTML is escaped; only http(s) and
+ * /api/news/blog/assets/ URLs are allowed.
  */
 
 const ASSET_URL = /^\/api\/news\/blog\/assets\/[A-Za-z0-9_-]+$/;
@@ -20,6 +26,12 @@ const FIGURE_CLASS =
   "block w-full overflow-hidden rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]";
 const PRE_CLASS =
   "overflow-x-auto rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-[13px] leading-relaxed text-foreground/80";
+const TABLE_FIGURE_CLASS = "my-2";
+const TABLE_WRAP_CLASS = "overflow-x-auto rounded-2xl border border-foreground/[0.08]";
+const TABLE_CLASS = "w-full border-collapse text-[14px]";
+const TABLE_HEAD_ROW_CLASS = "border-b border-foreground/10 bg-foreground/[0.03]";
+const TABLE_BODY_ROW_CLASS = "border-b border-foreground/[0.06] last:border-0";
+const TABLE_CELL_BASE = "px-4 py-2.5";
 
 export function isAllowedBlogUrl(url: string): boolean {
   const trimmed = url.trim();
@@ -56,7 +68,8 @@ type MarkdownBlock =
   | { kind: "ul"; items: string[] }
   | { kind: "ol"; items: string[] }
   | { kind: "code"; text: string }
-  | { kind: "quote"; text: string };
+  | { kind: "quote"; text: string }
+  | { kind: "table"; table: MarkdownTable };
 
 function splitBlocks(source: string): MarkdownBlock[] {
   const lines = source.split("\n");
@@ -127,9 +140,16 @@ function splitBlocks(source: string): MarkdownBlock[] {
       continue;
     }
 
+    const table = readMarkdownTable(lines, index);
+    if (table) {
+      blocks.push({ kind: "table", table: table.table });
+      index = table.end;
+      continue;
+    }
+
     const paragraph: string[] = [line];
     index += 1;
-    while (index < lines.length && isParagraphContinuation(lines[index] ?? "")) {
+    while (index < lines.length && isParagraphContinuation(lines, index)) {
       paragraph.push(lines[index] ?? "");
       index += 1;
     }
@@ -139,14 +159,15 @@ function splitBlocks(source: string): MarkdownBlock[] {
   return blocks;
 }
 
-function isParagraphContinuation(line: string): boolean {
-  const trimmed = line.trim();
+function isParagraphContinuation(lines: string[], index: number): boolean {
+  const trimmed = (lines[index] ?? "").trim();
   if (!trimmed) return false;
   if (/^(#{1,3})\s+/.test(trimmed)) return false;
   if (/^[-*]\s+/.test(trimmed)) return false;
   if (/^\d+\.\s+/.test(trimmed)) return false;
   if (/^(```|>\s?)/.test(trimmed)) return false;
   if (IMAGE_ONLY_LINE.test(trimmed)) return false;
+  if (readMarkdownTable(lines, index)) return false;
   return true;
 }
 
@@ -176,7 +197,59 @@ function renderBlock(block: MarkdownBlock): string {
   if (block.kind === "quote") {
     return `<blockquote class="${PARAGRAPH_CLASS}">${renderInline(block.text)}</blockquote>`;
   }
+  if (block.kind === "table") {
+    return renderTable(block.table);
+  }
   return renderParagraph(block.text);
+}
+
+function renderTable(table: MarkdownTable): string {
+  const headers = table.headers
+    .map(
+      (cell, index) =>
+        `<th class="${tableCellClass(table.alignments[index] ?? "none", true, index === 0)}">${renderInline(cell)}</th>`
+    )
+    .join("");
+  const body = table.rows
+    .map((row) => {
+      const cells = row
+        .map(
+          (cell, index) =>
+            `<td class="${tableCellClass(table.alignments[index] ?? "none", false, index === 0)}">${renderInline(cell)}</td>`
+        )
+        .join("");
+      return `<tr class="${TABLE_BODY_ROW_CLASS}">${cells}</tr>`;
+    })
+    .join("");
+  return [
+    `<figure class="${TABLE_FIGURE_CLASS}">`,
+    `<div class="${TABLE_WRAP_CLASS}">`,
+    `<table class="${TABLE_CLASS}">`,
+    `<thead><tr class="${TABLE_HEAD_ROW_CLASS}">${headers}</tr></thead>`,
+    `<tbody>${body}</tbody>`,
+    `</table></div></figure>`,
+  ].join("");
+}
+
+function tableCellClass(
+  align: TableAlignment,
+  isHeader: boolean,
+  isFirst: boolean
+): string {
+  const alignment =
+    align === "right"
+      ? "text-right tabular-nums"
+      : align === "center"
+        ? "text-center"
+        : align === "left"
+          ? "text-left"
+          : "";
+  const tone = isHeader
+    ? "font-medium text-foreground/70"
+    : isFirst
+      ? "font-medium text-foreground/80"
+      : "text-foreground/70";
+  return [TABLE_CELL_BASE, tone, alignment].filter(Boolean).join(" ");
 }
 
 function renderParagraph(text: string): string {

@@ -1,6 +1,12 @@
+import {
+  readMarkdownTable,
+  serializeMarkdownTable,
+  type MarkdownTable,
+} from "@/lib/news/blog-markdown-table";
+
 /**
  * Normalize blog Markdown to the article shape used by operator News posts:
- * blank-line paragraphs, section headings, standalone image figures.
+ * blank-line paragraphs, section headings, standalone image figures, tables.
  * Never inserts images — only reformats ones already in the source.
  */
 
@@ -19,7 +25,8 @@ type FormatBlock =
   | { kind: "ul"; items: string[] }
   | { kind: "ol"; items: string[] }
   | { kind: "code"; text: string }
-  | { kind: "quote"; text: string };
+  | { kind: "quote"; text: string }
+  | { kind: "table"; table: MarkdownTable };
 
 export function formatBlogArticleMarkdown(
   source: string,
@@ -113,10 +120,20 @@ function takeFormatBlock(
     };
   }
 
-  const paragraph = takeMatching(lines, index, isParagraphContinuation, (value) => value);
+  const table = readMarkdownTable(lines, index);
+  if (table) {
+    return { blocks: [{ kind: "table", table: table.table }], index: table.end };
+  }
+
+  const paragraph: string[] = [];
+  let cursor = index;
+  while (cursor < lines.length && isParagraphContinuation(lines, cursor)) {
+    paragraph.push(lines[cursor] ?? "");
+    cursor += 1;
+  }
   return {
-    blocks: splitParagraphWithImages(paragraph.items.join("\n")),
-    index: paragraph.index,
+    blocks: splitParagraphWithImages(paragraph.join("\n")),
+    index: cursor,
   };
 }
 
@@ -139,14 +156,15 @@ function takeMatching(
   return { items, index };
 }
 
-function isParagraphContinuation(line: string): boolean {
-  const trimmed = line.trim();
+function isParagraphContinuation(lines: string[], index: number): boolean {
+  const trimmed = (lines[index] ?? "").trim();
   if (!trimmed) return false;
   if (/^(#{1,3})\s+/.test(trimmed)) return false;
   if (/^[-*]\s+/.test(trimmed)) return false;
   if (/^\d+\.\s+/.test(trimmed)) return false;
   if (/^(```|>\s?)/.test(trimmed)) return false;
   if (IMAGE_ONLY_LINE.test(trimmed)) return false;
+  if (readMarkdownTable(lines, index)) return false;
   return true;
 }
 
@@ -201,6 +219,7 @@ function serializeBlocks(blocks: FormatBlock[]): string {
       }
       if (block.kind === "code") return `\`\`\`\n${block.text}\n\`\`\``;
       if (block.kind === "quote") return `> ${block.text}`;
+      if (block.kind === "table") return serializeMarkdownTable(block.table);
       return block.text;
     })
     .join("\n\n");

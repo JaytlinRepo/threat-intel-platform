@@ -13,6 +13,7 @@ import {
   editableHtmlToMarkdown,
   markdownToEditableHtml,
 } from "@/lib/news/blog-editable";
+import { markdownContainsTable } from "@/lib/news/blog-markdown-table";
 import { cn } from "@/lib/utils";
 
 export const BlogBodyEditor = memo(function BlogBodyEditor({
@@ -124,14 +125,26 @@ export const BlogBodyEditor = memo(function BlogBodyEditor({
         event.preventDefault();
         const text = event.clipboardData.getData("text/plain");
         document.execCommand("insertText", false, text);
+        const editor = editorRef.current;
+        if (!editor) return;
+        const markdown = editableHtmlToMarkdown(editor.innerHTML);
+        onChangeRef.current(markdown);
+        if (markdownContainsTable(markdown)) {
+          editor.innerHTML = markdownToEditableHtml(markdown);
+        }
       }}
       className={cn(
-        "h-[22rem] max-h-[50vh] min-h-[12rem] overflow-y-auto overflow-x-hidden rounded-b-md border border-input bg-transparent px-3 py-2 text-[15px] leading-relaxed text-foreground shadow-sm",
+        "h-[22rem] max-h-[50vh] min-h-[12rem] overflow-y-auto overflow-x-auto rounded-b-md border border-input bg-transparent px-3 py-2 text-[15px] leading-relaxed text-foreground shadow-sm",
         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
         "[&_strong]:font-semibold [&_b]:font-semibold [&_em]:italic [&_i]:italic",
         "[&_h1]:pt-2 [&_h1]:text-[22px] [&_h1]:font-medium [&_h2]:pt-2 [&_h2]:text-[22px] [&_h2]:font-medium [&_h3]:pt-2 [&_h3]:text-[18px] [&_h3]:font-medium",
         "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-foreground/25 [&_blockquote]:pl-3",
-        "[&_a]:underline [&_code]:rounded [&_code]:bg-foreground/10 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[13px] [&_img]:mt-3 [&_img]:block [&_img]:w-full [&_img]:rounded-xl"
+        "[&_a]:underline [&_code]:rounded [&_code]:bg-foreground/10 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[13px] [&_img]:mt-3 [&_img]:block [&_img]:w-full [&_img]:rounded-xl",
+        "[&_figure:has(table)]:my-2 [&_figure:has(table)]:overflow-x-auto",
+        "[&_table]:w-full [&_table]:border-collapse [&_table]:text-[13px]",
+        "[&_th]:px-2 [&_th]:py-1.5 [&_th]:font-medium [&_th]:text-foreground/70",
+        "[&_td]:px-2 [&_td]:py-1.5 [&_td]:text-foreground/80",
+        "[&_thead_tr]:border-b [&_thead_tr]:border-foreground/15 [&_tbody_tr]:border-b [&_tbody_tr]:border-foreground/10"
       )}
     />
   );

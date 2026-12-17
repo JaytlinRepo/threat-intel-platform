@@ -3,6 +3,11 @@
  * renderBlogMarkdown; this only maps the closed tag set the editor produces.
  */
 
+import {
+  serializeMarkdownTable,
+  type MarkdownTable,
+  type TableAlignment,
+} from "@/lib/news/blog-markdown-table";
 import { isAllowedBlogUrl, renderBlogMarkdown } from "@/lib/news/render-blog-markdown";
 
 type TagNode = {
@@ -105,9 +110,17 @@ function serializeBlock(node: HtmlNode): string {
   if (node.name === "pre") {
     return `\`\`\`\n${collectText(node.children)}\n\`\`\``;
   }
-  if (node.name === "figure") {
-    const image = findImage(node);
-    return image ?? serializeInline(node.children);
+  if (node.name === "table") {
+    return serializeTable(node);
+  }
+  if (node.name === "figure" || node.name === "div") {
+    const table = tableOnlyContainer(node);
+    if (table) return serializeTable(table);
+    if (node.name === "figure") {
+      const image = findImage(node);
+      return image ?? serializeInline(node.children);
+    }
+    return serializeBlocks(node.children).trim();
   }
   if (node.name === "img") return serializeImage(node) ?? "";
   if (node.name === "br") return "";
@@ -158,6 +171,119 @@ function serializeImage(node: TagNode): string | null {
   if (!src || !isAllowedBlogUrl(src)) return null;
   const alt = node.attrs.alt?.trim() ?? "";
   return `![${alt}](${src})`;
+}
+
+function serializeTable(node: TagNode): string {
+  const rows = collectTableRows(node);
+  if (rows.length === 0) return "";
+  const [headerRow, ...bodyRows] = rows;
+  if (!headerRow) return "";
+  const table: MarkdownTable = {
+    headers: headerRow.cells,
+    alignments: headerRow.alignments,
+    rows: bodyRows.map((row) => padSerializedRow(row.cells, headerRow.cells.length)),
+  };
+  return serializeMarkdownTable(table);
+}
+
+function collectTableRows(
+  node: HtmlNode
+): { cells: string[]; alignments: TableAlignment[] }[] {
+  const rows: { cells: string[]; alignments: TableAlignment[] }[] = [];
+  visitTableRows(node, rows);
+  return rows;
+}
+
+function visitTableRows(
+  node: HtmlNode,
+  rows: { cells: string[]; alignments: TableAlignment[] }[]
+) {
+  if (node.kind !== "tag") return;
+  if (node.name === "tr") {
+    const cells: string[] = [];
+    const alignments: TableAlignment[] = [];
+    for (const child of node.children) {
+      if (child.kind !== "tag") continue;
+      if (child.name !== "th" && child.name !== "td") continue;
+      cells.push(serializeInline(child.children).replace(/\n/g, " ").trim());
+      alignments.push(readCellAlignment(child));
+    }
+    if (cells.length > 0) rows.push({ cells, alignments });
+    return;
+  }
+  for (const child of node.children) visitTableRows(child, rows);
+}
+
+function readCellAlignment(node: TagNode): TableAlignment {
+  const style = node.attrs.style ?? "";
+  const className = node.attrs.class ?? "";
+  const align = node.attrs.align ?? "";
+  if (
+    /text-align\s*:\s*right/i.test(style) ||
+    /\btext-right\b/.test(className) ||
+    /^right$/i.test(align)
+  ) {
+    return "right";
+  }
+  if (
+    /text-align\s*:\s*center/i.test(style) ||
+    /\btext-center\b/.test(className) ||
+    /^center$/i.test(align)
+  ) {
+    return "center";
+  }
+  if (
+    /text-align\s*:\s*left/i.test(style) ||
+    /\btext-left\b/.test(className) ||
+    /^left$/i.test(align)
+  ) {
+    return "left";
+  }
+  return "none";
+}
+
+function padSerializedRow(cells: string[], width: number): string[] {
+  const next = cells.slice(0, width);
+  while (next.length < width) next.push("");
+  return next;
+}
+
+function tableOnlyContainer(node: TagNode): TagNode | null {
+  const table = findTable(node);
+  if (!table) return null;
+  return hasNonTableContent(node) ? null : table;
+}
+
+function findTable(node: HtmlNode): TagNode | null {
+  if (node.kind === "tag" && node.name === "table") return node;
+  if (node.kind !== "tag") return null;
+  for (const child of node.children) {
+    const found = findTable(child);
+    if (found) return found;
+  }
+  return null;
+}
+
+function hasNonTableContent(node: HtmlNode): boolean {
+  if (node.kind === "text") return Boolean(node.text.trim());
+  if (
+    node.name === "table" ||
+    node.name === "thead" ||
+    node.name === "tbody" ||
+    node.name === "tfoot" ||
+    node.name === "tr" ||
+    node.name === "th" ||
+    node.name === "td" ||
+    node.name === "colgroup" ||
+    node.name === "col" ||
+    node.name === "br"
+  ) {
+    return false;
+  }
+  if (node.name === "div" || node.name === "figure") {
+    return node.children.some(hasNonTableContent);
+  }
+  return true;
 }
 
 function findImage(node: HtmlNode): string | null {

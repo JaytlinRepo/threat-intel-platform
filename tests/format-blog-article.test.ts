@@ -64,6 +64,26 @@ describe("formatBlogArticleMarkdown", () => {
     const once = formatBlogArticleMarkdown(source);
     expect(formatBlogArticleMarkdown(once)).toBe(once);
   });
+
+  it("keeps GitHub-flavored tables instead of unwrapping them into a paragraph", () => {
+    const source = [
+      "The split",
+      "",
+      "| IP | Score |",
+      "| --- | ---: |",
+      "| 1.2.3.4 | 109 |",
+      "| 5.6.7.8 | 274 |",
+      "",
+      "n = 2 of 102.",
+    ].join("\n");
+    const formatted = formatBlogArticleMarkdown(source);
+    expect(formatted).toContain("| IP | Score |");
+    expect(formatted).toContain("| --- | ---: |");
+    expect(formatted).toContain("| 1.2.3.4 | 109 |");
+    expect(formatted).toContain("| 5.6.7.8 | 274 |");
+    expect(formatted).not.toMatch(/\| IP \| Score \| \| ---/);
+    expect(formatBlogArticleMarkdown(formatted)).toBe(formatted);
+  });
 });
 
 describe("renderBlogMarkdown image figures", () => {
