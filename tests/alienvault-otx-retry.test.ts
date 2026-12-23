@@ -35,15 +35,33 @@ describe("alienvaultOtxAdapter — lookup retry", () => {
       false_positive: [],
       validation: [],
     };
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(Object.assign(new Error("aborted"), { name: "AbortError" }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(okBody), {
+    // Route by endpoint: /general aborts once then succeeds on retry; the
+    // parallel /malware associated-files pull resolves independently so it
+    // cannot absorb the abort meant for /general.
+    let generalAttempts = 0;
+    const fetchMock = vi.fn((input: unknown) => {
+      const url = String(input);
+      if (url.includes("/general")) {
+        generalAttempts += 1;
+        if (generalAttempts === 1) {
+          return Promise.reject(
+            Object.assign(new Error("aborted"), { name: "AbortError" })
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify(okBody), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          })
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ data: [] }), {
           status: 200,
           headers: { "content-type": "application/json" },
         })
       );
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await alienvaultOtxAdapter.pull({
@@ -56,7 +74,13 @@ describe("alienvaultOtxAdapter — lookup retry", () => {
       },
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // /general is attempted twice (abort + retry). The parallel /malware
+    // associated-files pull adds a third fetch, so assert on the retried
+    // endpoint rather than the total call count.
+    const generalCalls = fetchMock.mock.calls.filter((call) =>
+      String(call[0]).includes("/general")
+    );
+    expect(generalCalls).toHaveLength(2);
     expect(result.claims).toHaveLength(1);
     expect(result.claims[0]?.claimSummary).toContain("Emotet");
   });
