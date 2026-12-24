@@ -71,10 +71,15 @@ export async function runLookupEnrichment(
   // MISP) are skipped by enrichIndicator's standard mode anyway, so resolving
   // their credentials here was a wasted Key Vault / DB round trip per lookup.
   const toolPlan = planVendorEnrichmentTools({ indicatorType: type, mode: "standard" });
-  const credentialEntries = await Promise.all(
-    toolPlan.selectedKinds.map(
-      async (kind) =>
-        [kind, await resolveServerCredentialsForKind(tenantId, kind, [])] as const
+  // The vendor-key read hits Integration (strict FORCE RLS), so it must run
+  // inside tenant context — otherwise getDb() falls back to the bare client
+  // with app.tenant_id unset and legacy inline-auth rows return empty.
+  const credentialEntries = await withTenantContext(tenantId, () =>
+    Promise.all(
+      toolPlan.selectedKinds.map(
+        async (kind) =>
+          [kind, await resolveServerCredentialsForKind(tenantId, kind, [])] as const
+      )
     )
   );
   const credentialMap = new Map<string, Record<string, string>>(credentialEntries);

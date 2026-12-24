@@ -817,15 +817,20 @@ export async function ideConfiguredVendorsAction(): Promise<
   const { ctx } = await requireIdeSession();
   const kinds = ["ip", "domain", "url", "hash_sha256"] as IndicatorType[];
   const allKinds = new Set(kinds.flatMap((t) => applicableEnrichmentKinds(t)));
-  const rows = await Promise.all(
-    [...allKinds].map(async (kind) => {
-      const entry = getCatalogEntry(kind);
-      return {
-        kind,
-        displayName: entry?.displayName ?? kind,
-        configured: await isServerConfiguredForKind(ctx.tenantId, kind),
-      };
-    })
+  // isServerConfiguredForKind reads Integration (strict FORCE RLS); run inside
+  // tenant context so the vendor-key read sees app.tenant_id (otherwise getDb()
+  // uses the bare client and legacy inline-auth rows return empty).
+  const rows = await withTenantContext(ctx.tenantId, () =>
+    Promise.all(
+      [...allKinds].map(async (kind) => {
+        const entry = getCatalogEntry(kind);
+        return {
+          kind,
+          displayName: entry?.displayName ?? kind,
+          configured: await isServerConfiguredForKind(ctx.tenantId, kind),
+        };
+      })
+    )
   );
   return rows;
 }
