@@ -8,6 +8,8 @@ import {
   withOtxAssociatedFilesProbeMarked,
 } from "@/lib/enrichment/associated-file-context";
 import { isServerConfiguredForKind } from "@/lib/server/tenant-credentials";
+import { withTenantContext } from "@/lib/db/tenant-context";
+import { isPersistenceEnabled } from "@/lib/persistence/config";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { IndicatorType, IntegrationKind } from "@/lib/types";
 
@@ -50,16 +52,25 @@ export async function lookupEnrichmentNeedsRecovery(
 ): Promise<boolean> {
   if (!enrichment) return true;
 
-  // Sessions enriched before OTX associated-file context — reopen re-pulls once.
-  if (enrichmentMissingOtxAssociatedFilesProbe(enrichment, indicatorType)) {
-    if (await isServerConfiguredForKind(tenantId, "alienvault_otx")) return true;
-  }
-
   const skippedKinds = enrichmentCredentialSkippedKinds(enrichment, indicatorType);
-  if (skippedKinds.length === 0) return false;
+  const needsOtxProbe = enrichmentMissingOtxAssociatedFilesProbe(enrichment, indicatorType);
+  if (!needsOtxProbe && skippedKinds.length === 0) return false;
 
-  for (const kind of skippedKinds) {
-    if (await isServerConfiguredForKind(tenantId, kind)) return true;
-  }
-  return false;
+  const anyConfigured = async (): Promise<boolean> => {
+    // Sessions enriched before OTX associated-file context — reopen re-pulls once.
+    if (needsOtxProbe) {
+      if (await isServerConfiguredForKind(tenantId, "alienvault_otx")) return true;
+    }
+    for (const kind of skippedKinds) {
+      if (await isServerConfiguredForKind(tenantId, kind)) return true;
+    }
+    return false;
+  };
+
+  // When persistence is on, isServerConfiguredForKind reads Integration (strict
+  // FORCE RLS), so that read must run inside tenant context — otherwise getDb()
+  // uses the bare client with app.tenant_id unset and legacy inline-auth rows
+  // return empty. Without persistence the read never touches the DB (env-var
+  // credentials only), so the context wrap would just open a doomed transaction.
+  return isPersistenceEnabled() ? withTenantContext(tenantId, anyConfigured) : anyConfigured();
 }
