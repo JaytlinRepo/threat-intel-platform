@@ -58,11 +58,12 @@ export function ReleasePreview({ release }: { release: DocsRelease }) {
   useEffect(() => {
     const pane = scrollRef.current;
     if (!pane || !mounted) return;
+    const scrollRoot: HTMLElement = pane;
 
     function jump(hash: string, behavior: ScrollBehavior) {
-      const target = elementInRoot(pane, hash);
+      const target = elementInRoot(scrollRoot, hash);
       if (target) {
-        scrollElementInRoot(target, pane, behavior, PREVIEW_SCROLL_OFFSET_PX);
+        scrollElementInRoot(target, scrollRoot, behavior, PREVIEW_SCROLL_OFFSET_PX);
       }
     }
 
@@ -70,7 +71,7 @@ export function ReleasePreview({ release }: { release: DocsRelease }) {
       const anchor = (event.target as HTMLElement | null)?.closest("a");
       const href = anchor?.getAttribute("href");
       if (!href?.startsWith("#") || href === "#") return;
-      const target = elementInRoot(pane, href);
+      const target = elementInRoot(scrollRoot, href);
       if (!target) return;
       event.preventDefault();
       window.history.replaceState(
@@ -81,11 +82,11 @@ export function ReleasePreview({ release }: { release: DocsRelease }) {
       jump(href, "smooth");
     }
 
-    pane.addEventListener("click", onClick);
+    scrollRoot.addEventListener("click", onClick);
     const hash = window.location.hash;
     if (hash) requestAnimationFrame(() => jump(hash, "auto"));
-    else pane.scrollTo({ top: 0 });
-    return () => pane.removeEventListener("click", onClick);
+    else scrollRoot.scrollTo({ top: 0 });
+    return () => scrollRoot.removeEventListener("click", onClick);
   }, [release.id, mounted]);
 
   if (!mounted) return null;
@@ -149,15 +150,17 @@ function ReleasePreviewBackToTop({
   useEffect(() => {
     const pane = scrollRef.current;
     if (!pane) return;
+    const scrollRoot: HTMLElement = pane;
 
     function update() {
-      const nav = pane.querySelector('nav[aria-label="On this page"]');
+      const nav = scrollRoot.querySelector('nav[aria-label="On this page"]');
       setVisible(
         shouldShowBackToTop({
-          scrollTop: pane.scrollTop,
+          scrollTop: scrollRoot.scrollTop,
           hasHash: Boolean(window.location.hash.replace(/^#/, "")),
           isPastToc: nav
-            ? nav.getBoundingClientRect().bottom < pane.getBoundingClientRect().top + 16
+            ? nav.getBoundingClientRect().bottom <
+              scrollRoot.getBoundingClientRect().top + 16
             : false,
           hasToc: Boolean(nav),
         })
@@ -169,12 +172,12 @@ function ReleasePreviewBackToTop({
     }
 
     update();
-    pane.addEventListener("scroll", update, { passive: true });
-    pane.addEventListener("click", updateAfterJump);
+    scrollRoot.addEventListener("scroll", update, { passive: true });
+    scrollRoot.addEventListener("click", updateAfterJump);
     window.addEventListener("hashchange", update);
     return () => {
-      pane.removeEventListener("scroll", update);
-      pane.removeEventListener("click", updateAfterJump);
+      scrollRoot.removeEventListener("scroll", update);
+      scrollRoot.removeEventListener("click", updateAfterJump);
       window.removeEventListener("hashchange", update);
     };
   }, [scrollRef]);
