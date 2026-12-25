@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Shield } from "lucide-react";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
+import { BackToTopButton } from "@/components/shell/back-to-top-button";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { BRAND_NAME } from "@/lib/brand";
 import { productHref } from "@/lib/marketing/products";
@@ -19,7 +20,10 @@ export function NewsChrome({
       <div className="flex flex-1 flex-col px-4 pt-4 pb-8">
         <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-foreground/10 bg-background">
           <BrandAmbientWash heightClassName="h-[320px]" />
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div
+            data-anchor-scroll-root
+            className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto"
+          >
           {fromDocs ? (
             <div className="border-b border-foreground/10">
               <div className="mx-auto max-w-6xl px-6 py-3">
@@ -35,6 +39,7 @@ export function NewsChrome({
           ) : null}
           {children}
           </div>
+          <BackToTopButton />
         </div>
       </div>
 

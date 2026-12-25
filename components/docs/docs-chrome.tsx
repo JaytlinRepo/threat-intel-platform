@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Shield } from "lucide-react";
 import { DocsGuideTabs } from "@/components/docs/docs-guide-tabs";
+import { BackToTopButton } from "@/components/shell/back-to-top-button";
 import { DocsSearchBar } from "@/components/docs/docs-search-bar";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
 import { LandingNav } from "@/components/landing/landing-nav";
@@ -25,7 +26,10 @@ export function DocsChrome({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 flex-col px-4 pt-4 pb-8">
         <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-foreground/10 bg-background">
           <BrandAmbientWash heightClassName="h-[320px]" />
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div
+            data-anchor-scroll-root
+            className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto"
+          >
           {showGuideTabs ? (
             <div className="border-b border-foreground/10">
               <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -51,6 +55,7 @@ export function DocsChrome({ children }: { children: React.ReactNode }) {
           </div>
           <ContentWatermark />
           </div>
+          <BackToTopButton />
         </div>
       </div>
 

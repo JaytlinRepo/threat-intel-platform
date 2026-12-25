@@ -94,7 +94,8 @@ describe("renderBlogMarkdown image figures", () => {
     expect(html).toContain("<figure");
     expect(html).toContain(`src="${ASSET}"`);
     expect(html).toContain('alt="bypass map"');
-    expect(html).toContain("aspect-[2/1] w-full object-cover");
+    expect(html).toContain("h-auto w-full");
+    expect(html).not.toContain("object-cover");
     expect(html).not.toMatch(/<p[^>]*>\s*<figure/);
   });
 

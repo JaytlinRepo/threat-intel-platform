@@ -17,6 +17,14 @@ export function shareOgImageUrl(path: string): string {
   return `${BRAND_APP_URL}${shareOgImagePath(path)}`;
 }
 
+/** Public images crawlers embed in unfurls — must be loadable cross-origin. */
+export function isPublicShareImagePath(pathname: string): boolean {
+  return (
+    pathname === "/api/share/og" ||
+    pathname.startsWith("/api/news/blog/assets/")
+  );
+}
+
 export function twitterShareUrl(url: string, text: string): string {
   const params = new URLSearchParams({ url, text });
   return `https://twitter.com/intent/tweet?${params.toString()}`;

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SwitchToggle } from "@/components/ui/switch-toggle";
 import { BlogBodyEditor } from "@/components/news/blog-body-editor";
+import { BlogChapterNav } from "@/components/news/blog-chapter-nav";
 import { BlogFormatToolbar } from "@/components/news/blog-format-toolbar";
 import {
   saveBlogDraftAction,
@@ -14,7 +15,10 @@ import {
 } from "@/lib/news/blog-actions";
 import type { BlogFormatCommand } from "@/lib/news/blog-format";
 import { formatBlogArticleMarkdown } from "@/lib/news/format-blog-article";
-import { renderBlogMarkdown } from "@/lib/news/render-blog-markdown";
+import {
+  listBlogChapters,
+  renderBlogMarkdown,
+} from "@/lib/news/render-blog-markdown";
 import { writeBlogReviewDraft } from "@/lib/news/blog-review-draft";
 
 const TEXT_IMPORT_TYPES = new Set([
@@ -71,10 +75,19 @@ export function BlogComposer({
     setBody(next);
   }
 
-  const previewHtml = useMemo(() => {
+  const chapters = useMemo(() => listBlogChapters(body), [body]);
+  const previewSource = useMemo(() => {
     if (!autoFormat || !body.trim()) return "";
-    return renderBlogMarkdown(formatBlogArticleMarkdown(body, { title }));
+    return formatBlogArticleMarkdown(body, { title });
   }, [autoFormat, body, title]);
+  const previewHtml = useMemo(
+    () => (previewSource ? renderBlogMarkdown(previewSource) : ""),
+    [previewSource]
+  );
+  const previewChapters = useMemo(
+    () => (previewSource ? listBlogChapters(previewSource) : []),
+    [previewSource]
+  );
 
   function applyFormat(source: string) {
     return formatBlogArticleMarkdown(source, { title });
@@ -222,6 +235,13 @@ export function BlogComposer({
             </p>
           </div>
         </div>
+        <BlogChapterNav
+          chapters={chapters}
+          minCount={1}
+          matchOrder
+          targetId="blog-body"
+          className="mt-0"
+        />
         <div>
           <BlogFormatToolbar
             onCommand={(command) => formatCommandRef.current?.(command)}
@@ -235,7 +255,10 @@ export function BlogComposer({
           />
         </div>
         {previewHtml ? (
-          <div className="rounded-2xl border border-foreground/[0.08] px-5 py-6">
+          <div
+            id="blog-format-preview"
+            className="rounded-2xl border border-foreground/[0.08] px-5 py-6"
+          >
             <p className="text-[12px] uppercase tracking-[0.14em] text-foreground/55">
               Preview
             </p>
@@ -244,6 +267,11 @@ export function BlogComposer({
                 {title.trim()}
               </h2>
             ) : null}
+            <BlogChapterNav
+              chapters={previewChapters}
+              targetId="blog-format-preview"
+              className="mt-6"
+            />
             <div
               className="mt-8 space-y-5"
               dangerouslySetInnerHTML={{ __html: previewHtml }}

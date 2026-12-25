@@ -100,4 +100,24 @@ describe("applySecurityHeaders", () => {
     const response = applySecurityHeaders(request, NextResponse.next());
     expect(response.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
   });
+
+  it("allows crawlers to load public share images cross-origin", () => {
+    snapshotEnv(keys);
+    delete process.env.FEDRAMP_MODE;
+    const og = applySecurityHeaders(
+      new NextRequest("https://example.com/api/share/og?path=%2Fnews%2Fexample"),
+      NextResponse.next()
+    );
+    const asset = applySecurityHeaders(
+      new NextRequest("https://example.com/api/news/blog/assets/cover_1"),
+      NextResponse.next()
+    );
+    const home = applySecurityHeaders(
+      new NextRequest("https://example.com/home"),
+      NextResponse.next()
+    );
+    expect(og.headers.get("Cross-Origin-Resource-Policy")).toBe("cross-origin");
+    expect(asset.headers.get("Cross-Origin-Resource-Policy")).toBe("cross-origin");
+    expect(home.headers.get("Cross-Origin-Resource-Policy")).toBe("same-site");
+  });
 });

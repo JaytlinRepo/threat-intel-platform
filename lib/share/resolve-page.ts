@@ -1,5 +1,5 @@
 import { BRAND_NAME } from "@/lib/brand-constants";
-import { getPublishedBlogPost } from "@/lib/news/blog";
+import { blogShareImagePath, getPublishedBlogPost } from "@/lib/news/blog";
 import { formatNewsCategory, getNewsPost } from "@/lib/news/posts";
 import { getDocsSharePage, normalizeSharePath } from "@/lib/share/docs-pages";
 
@@ -11,6 +11,7 @@ export type SharePage = {
   dek: string;
   surface: ShareSurface;
   eyebrow: string;
+  imagePath?: string;
 };
 
 export function isShareablePublicPath(path: string): boolean {
@@ -60,6 +61,7 @@ export async function resolveSharePage(rawPath: string): Promise<SharePage | nul
       dek: blog.dek || blog.title,
       surface: "blog",
       eyebrow: "Blog",
+      imagePath: blogShareImagePath(blog) ?? undefined,
     };
   }
 

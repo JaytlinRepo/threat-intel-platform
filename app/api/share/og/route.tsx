@@ -97,8 +97,8 @@ export async function GET(request: Request) {
             opacity: 0.62,
           }}
         >
-          <div>Shared from {BRAND_NAME}</div>
-          <div>{BRAND_DOMAIN}</div>
+          <div style={{ display: "flex" }}>{`Shared from ${BRAND_NAME}`}</div>
+          <div style={{ display: "flex" }}>{BRAND_DOMAIN}</div>
         </div>
       </div>
     ),

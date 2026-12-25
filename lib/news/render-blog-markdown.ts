@@ -14,16 +14,20 @@ import {
 
 const ASSET_URL = /^\/api\/news\/blog\/assets\/[A-Za-z0-9_-]+$/;
 
-const HEADING_CLASS =
-  "pt-4 text-[22px] font-medium leading-snug tracking-[-0.02em] text-foreground md:text-[26px]";
+const H2_CLASS =
+  "scroll-mt-6 pt-4 text-[22px] font-medium leading-snug tracking-[-0.02em] text-foreground md:text-[26px]";
+const H3_CLASS =
+  "scroll-mt-6 pt-2 text-[18px] font-medium leading-snug tracking-[-0.02em] text-foreground";
 const PARAGRAPH_CLASS = "text-[15px] leading-relaxed text-foreground/80 break-words";
 const LIST_CLASS = "list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-foreground/80";
 const ORDERED_LIST_CLASS =
   "list-decimal space-y-1 pl-5 text-[15px] leading-relaxed text-foreground/80";
 const LINK_CLASS = "underline decoration-foreground/30 underline-offset-2 hover:text-foreground";
-const IMAGE_CLASS = "block aspect-[2/1] w-full object-cover";
+const IMAGE_CLASS = "block h-auto w-full";
 const FIGURE_CLASS =
   "block w-full overflow-hidden rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]";
+const QUOTE_CLASS =
+  "border-l-2 border-foreground/25 pl-4 text-[15px] leading-relaxed text-foreground/80 break-words";
 const PRE_CLASS =
   "overflow-x-auto rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-[13px] leading-relaxed text-foreground/80";
 const TABLE_FIGURE_CLASS = "my-2";
@@ -54,9 +58,37 @@ export function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
+export type BlogChapter = {
+  id: string;
+  text: string;
+  level: 2 | 3;
+};
+
 export function renderBlogMarkdown(source: string): string {
-  const normalized = source.replace(/\r\n/g, "\n").replace(/^\uFEFF/, "");
-  return splitBlocks(normalized).map(renderBlock).filter(Boolean).join("\n");
+  const used = new Map<string, number>();
+  return splitBlocks(normalizeBlogSource(source))
+    .map((block) => renderBlock(block, used))
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** h2/h3 sections, in document order, with the same ids the renderer stamps. */
+export function listBlogChapters(source: string): BlogChapter[] {
+  const used = new Map<string, number>();
+  const chapters: BlogChapter[] = [];
+  for (const block of splitBlocks(normalizeBlogSource(source))) {
+    if (block.kind !== "heading" || block.level === 1) continue;
+    chapters.push({
+      id: nextHeadingId(block.text, used),
+      text: plainBlogInline(block.text),
+      level: block.level,
+    });
+  }
+  return chapters;
+}
+
+function normalizeBlogSource(source: string): string {
+  return source.replace(/\r\n/g, "\n").replace(/^\uFEFF/, "");
 }
 
 const IMAGE_ONLY_LINE = /^!\[([^\]]*)\]\(([^)]+)\)$/;
@@ -171,13 +203,16 @@ function isParagraphContinuation(lines: string[], index: number): boolean {
   return true;
 }
 
-function renderBlock(block: MarkdownBlock): string {
+function renderBlock(block: MarkdownBlock, used: Map<string, number>): string {
   if (block.kind === "image") {
     return renderImage(block.alt, block.url);
   }
   if (block.kind === "heading") {
     const tag = block.level === 1 ? "h1" : block.level === 2 ? "h2" : "h3";
-    return `<${tag} class="${HEADING_CLASS}">${renderInline(block.text)}</${tag}>`;
+    const headingClass = block.level === 3 ? H3_CLASS : H2_CLASS;
+    const id = block.level === 1 ? null : nextHeadingId(block.text, used);
+    const idAttr = id ? ` id="${id}"` : "";
+    return `<${tag} class="${headingClass}"${idAttr}>${renderInline(block.text)}</${tag}>`;
   }
   if (block.kind === "ul") {
     const items = block.items
@@ -195,7 +230,7 @@ function renderBlock(block: MarkdownBlock): string {
     return `<pre class="${PRE_CLASS}"><code>${escapeHtml(block.text)}</code></pre>`;
   }
   if (block.kind === "quote") {
-    return `<blockquote class="${PARAGRAPH_CLASS}">${renderInline(block.text)}</blockquote>`;
+    return `<blockquote class="${QUOTE_CLASS}">${renderInline(block.text)}</blockquote>`;
   }
   if (block.kind === "table") {
     return renderTable(block.table);
@@ -266,6 +301,34 @@ function renderParagraph(text: string): string {
 
 const INLINE_TOKEN =
   /\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+
+function nextHeadingId(raw: string, used: Map<string, number>): string {
+  const stem = headingStem(plainBlogInline(raw));
+  const count = (used.get(stem) ?? 0) + 1;
+  used.set(stem, count);
+  return count === 1 ? stem : `${stem}-${count}`;
+}
+
+function headingStem(plain: string): string {
+  const slug = plain
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  return slug || "section";
+}
+
+function plainBlogInline(raw: string): string {
+  return raw
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 function renderInline(raw: string): string {
   let output = "";

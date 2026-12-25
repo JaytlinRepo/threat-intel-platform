@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   escapeHtml,
   isAllowedBlogUrl,
+  listBlogChapters,
   renderBlogMarkdown,
 } from "@/lib/news/render-blog-markdown";
 
@@ -79,6 +80,68 @@ describe("blog markdown", () => {
     expect(html).not.toContain("<script>");
     expect(html).not.toContain("javascript:");
     expect(html).toContain("x");
+  });
+
+  it("stamps matching ids on chapter headings and skips the title and code fences", () => {
+    const source = [
+      "# Title",
+      "",
+      "## What happened",
+      "",
+      "Body.",
+      "",
+      "### What IT and security professionals should take from this",
+      "",
+      "## What happened",
+      "",
+      "```",
+      "## Not a chapter",
+      "```",
+      "",
+      "## What was taken — and what wasn't",
+    ].join("\n");
+
+    const chapters = listBlogChapters(source);
+    expect(chapters.map((chapter) => chapter.text)).toEqual([
+      "What happened",
+      "What IT and security professionals should take from this",
+      "What happened",
+      "What was taken — and what wasn't",
+    ]);
+    expect(chapters.map((chapter) => chapter.id)).toEqual([
+      "what-happened",
+      "what-it-and-security-professionals-should-take-from-this",
+      "what-happened-2",
+      "what-was-taken-and-what-wasn-t",
+    ]);
+    expect(chapters[1]?.level).toBe(3);
+
+    const html = renderBlogMarkdown(source);
+    expect(html).toContain('id="what-happened"');
+    expect(html).toContain('id="what-happened-2"');
+    expect(html).toContain('id="what-was-taken-and-what-wasn-t"');
+    expect(html).not.toContain('id="not-a-chapter"');
+    expect(html).not.toContain('id="title"');
+  });
+
+  it("keeps chapter links in article order when sections move", () => {
+    expect(
+      listBlogChapters("## FAQ\n\n## What happened\n\n### Detail").map(
+        (chapter) => chapter.text
+      )
+    ).toEqual(["FAQ", "What happened", "Detail"]);
+    expect(
+      listBlogChapters("## What happened\n\n### Detail\n\n## FAQ").map(
+        (chapter) => chapter.text
+      )
+    ).toEqual(["What happened", "Detail", "FAQ"]);
+  });
+
+  it("strips inline markdown from chapter labels", () => {
+    const chapters = listBlogChapters("## Read the **FAQ** in [docs](https://intellescope.io)");
+    expect(chapters).toEqual([
+      { id: "read-the-faq-in-docs", text: "Read the FAQ in docs", level: 2 },
+    ]);
   });
 
   it("does not treat a pipe in a sentence as a table", () => {

@@ -68,6 +68,19 @@ export function blogDateKey(publishedAt: Date): string {
   return publishedAt.toISOString().slice(0, 10);
 }
 
+const BLOG_ASSET_IN_BODY = /\/api\/news\/blog\/assets\/([A-Za-z0-9_-]+)/;
+
+/** Cover, or the first in-body asset — used as the share unfurl image. */
+export function blogShareImagePath(
+  post: Pick<BlogPostView, "coverAssetId" | "body">
+): string | null {
+  if (post.coverAssetId) {
+    return `/api/news/blog/assets/${post.coverAssetId}`;
+  }
+  const match = BLOG_ASSET_IN_BODY.exec(post.body);
+  return match ? `/api/news/blog/assets/${match[1]}` : null;
+}
+
 export async function listPublishedBlogPosts(): Promise<BlogPostView[]> {
   if (!isDatabaseConfigured()) return [];
   try {

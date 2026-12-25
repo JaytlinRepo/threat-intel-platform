@@ -8,9 +8,20 @@ export function publicPageShareMetadata(
     title: string;
     description: string;
     publishedTime?: string;
+    /** Article photo (blog cover). Listed first so unfurls prefer it. */
+    imagePath?: string;
   }
 ): Pick<Metadata, "alternates" | "openGraph" | "twitter"> {
   const ogImage = shareOgImageUrl(canonicalPath);
+  const card = {
+    url: ogImage,
+    width: 1200,
+    height: 630,
+    alt: `${BRAND_NAME} — ${fields.title}`,
+  };
+  const images = fields.imagePath
+    ? [{ url: fields.imagePath, alt: fields.title }, card]
+    : [card];
   return {
     alternates: { canonical: canonicalPath },
     openGraph: {
@@ -20,14 +31,7 @@ export function publicPageShareMetadata(
       url: canonicalPath,
       siteName: BRAND_NAME,
       publishedTime: fields.publishedTime,
-      images: [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          alt: `${BRAND_NAME} — ${fields.title}`,
-        },
-      ],
+      images,
     },
     twitter: {
       card: "summary_large_image",
@@ -35,7 +39,7 @@ export function publicPageShareMetadata(
       description: fields.description,
       site: `@${BRAND_X_HANDLE}`,
       creator: `@${BRAND_X_HANDLE}`,
-      images: [ogImage],
+      images: images.map((image) => image.url),
     },
   };
 }

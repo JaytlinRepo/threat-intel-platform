@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalShareUrl,
   facebookShareUrl,
+  isPublicShareImagePath,
   linkedInShareUrl,
   shareOgImagePath,
   twitterShareUrl,
@@ -25,5 +26,14 @@ describe("public share URLs", () => {
     expect(linkedInShareUrl(url)).toContain(encodeURIComponent(url));
     expect(facebookShareUrl(url)).toContain("facebook.com/sharer/sharer.php");
     expect(facebookShareUrl(url)).toContain(encodeURIComponent(url));
+  });
+
+  it("treats OG cards and blog assets as public share images", () => {
+    expect(isPublicShareImagePath("/api/share/og")).toBe(true);
+    expect(isPublicShareImagePath("/api/news/blog/assets/cmxrqxyef0002py018526h3l2")).toBe(
+      true
+    );
+    expect(isPublicShareImagePath("/api/persistence/indicators")).toBe(false);
+    expect(isPublicShareImagePath("/news")).toBe(false);
   });
 });

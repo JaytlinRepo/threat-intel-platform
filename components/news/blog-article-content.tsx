@@ -1,7 +1,9 @@
 import { BlogArticleBody } from "@/components/news/blog-article-body";
+import { BlogChapterNav } from "@/components/news/blog-chapter-nav";
 import { ContentWatermark } from "@/components/share/content-watermark";
 import { ShareBar } from "@/components/share/share-bar";
 import type { BlogPostView } from "@/lib/news/blog";
+import { listBlogChapters } from "@/lib/news/render-blog-markdown";
 import { formatNewsDate } from "@/lib/news/posts";
 
 export function BlogArticleContent({
@@ -13,6 +15,7 @@ export function BlogArticleContent({
 }) {
   const published = post.publishedAt ?? post.createdAt;
   const date = published.toISOString().slice(0, 10);
+  const chapters = listBlogChapters(post.body);
   const coverUrl = post.coverAssetId
     ? `/api/news/blog/assets/${post.coverAssetId}`
     : null;
@@ -41,6 +44,8 @@ export function BlogArticleContent({
           <p className="text-[17px] leading-relaxed text-foreground/75">{post.dek}</p>
         ) : null}
       </header>
+
+      <BlogChapterNav chapters={chapters} targetId="blog-article" />
 
       {coverUrl && !post.body.includes(coverUrl) ? (
         <figure className="mt-10 overflow-hidden rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">

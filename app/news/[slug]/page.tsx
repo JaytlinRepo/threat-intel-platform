@@ -12,6 +12,7 @@ import { authOptions } from "@/lib/auth/options";
 import { BRAND_NAME } from "@/lib/brand";
 import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
 import {
+  blogShareImagePath,
   getPublishedBlogPost,
   loadBlogPublisher,
 } from "@/lib/news/blog";
@@ -67,6 +68,7 @@ export async function generateMetadata({
       title: blog.title,
       description,
       publishedTime,
+      imagePath: blogShareImagePath(blog) ?? undefined,
     }),
   };
 }

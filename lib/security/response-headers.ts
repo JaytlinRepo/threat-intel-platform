@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { isPublicShareImagePath } from "@/lib/share/share-urls";
 import { fedrampModeEnabled } from "./fedramp-mode";
 
 function isHttpsRequest(request: NextRequest): boolean {
@@ -51,7 +52,10 @@ export function applySecurityHeaders(
     "camera=(), microphone=(), geolocation=(), payment=()"
   );
   response.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
-  response.headers.set("Cross-Origin-Resource-Policy", "same-site");
+  response.headers.set(
+    "Cross-Origin-Resource-Policy",
+    isPublicShareImagePath(request.nextUrl.pathname) ? "cross-origin" : "same-site"
+  );
 
   if (isHttpsRequest(request)) {
     response.headers.set(
