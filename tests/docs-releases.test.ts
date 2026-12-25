@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { listReleaseChapters } from "@/lib/docs/release-chapters";
 import {
   DOCS_RELEASES_PATH,
+  docsReleasePath,
   formatReleaseDate,
+  getDocsRelease,
   listDocsReleases,
+  releaseHighlights,
 } from "@/lib/docs/releases";
 
 describe("docs releases", () => {
@@ -14,7 +18,8 @@ describe("docs releases", () => {
     for (const release of releases) {
       expect(release.id).toBeTruthy();
       expect(release.title).toBeTruthy();
-      expect(release.highlights.length).toBeGreaterThan(0);
+      expect(release.sections.length).toBeGreaterThan(0);
+      expect(releaseHighlights(release).length).toBeGreaterThan(0);
     }
   });
 
@@ -34,6 +39,13 @@ describe("docs releases", () => {
     ]);
   });
 
+  it("gives each release a shareable path", () => {
+    const release = listDocsReleases()[0]!;
+    expect(docsReleasePath(release)).toBe(`${DOCS_RELEASES_PATH}/${release.id}`);
+    expect(getDocsRelease(release.id)?.title).toBe(release.title);
+    expect(getDocsRelease("missing")).toBeUndefined();
+  });
+
   it("lists 1.5 as a blogger-only News Blog note", () => {
     const release = listDocsReleases().find(
       (entry) => entry.id === "2026-12-24-1-5-blog-on-this-page"
@@ -41,8 +53,34 @@ describe("docs releases", () => {
     expect(release?.title).toMatch(/^1\.5/);
     expect(release?.summary).toMatch(/Bloggers/);
     expect(release?.summary).toMatch(/only/);
-    expect(release?.highlights.some((line) => /Only bloggers/i.test(line))).toBe(
+    expect(releaseHighlights(release!).some((line) => /Only bloggers/i.test(line))).toBe(
       true
     );
+  });
+
+  it("separates 1.5 into concept and instruction sections", () => {
+    const release = getDocsRelease("2026-12-24-1-5-blog-on-this-page");
+    expect(release?.sections.map((section) => section.kind)).toEqual([
+      "concept",
+      "instruction",
+      "concept",
+      "concept",
+      "instruction",
+    ]);
+    expect(release?.sections.map((section) => section.title)).toContain("Add headings");
+    expect(release?.sections.map((section) => section.title)).toContain("Who can use this");
+  });
+
+  it("turns section titles into preview anchors", () => {
+    const release = getDocsRelease("2026-12-24-1-5-blog-on-this-page");
+    expect(release).toBeTruthy();
+    const chapters = listReleaseChapters(release!);
+    expect(chapters).toEqual([
+      { id: "who-can-use-this", text: "Who can use this" },
+      { id: "add-headings", text: "Add headings" },
+      { id: "how-the-list-is-numbered", text: "How the list is numbered" },
+      { id: "how-anchors-are-named", text: "How anchors are named" },
+      { id: "link-to-a-section", text: "Link to a section" },
+    ]);
   });
 });

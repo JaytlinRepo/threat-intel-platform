@@ -26,6 +26,23 @@ export function isShareablePublicPath(path: string): boolean {
   );
 }
 
+/** Preview-image copy: release notes share the generic Releases card. */
+export function shareOgCardCopy(page: SharePage): {
+  title: string;
+  dek: string;
+  eyebrow: string;
+} {
+  if (page.path === "/docs/releases" || page.path.startsWith("/docs/releases/")) {
+    const index = getDocsSharePage("/docs/releases");
+    return {
+      title: index?.title ?? page.title,
+      dek: index?.dek ?? page.dek,
+      eyebrow: "Releases",
+    };
+  }
+  return { title: page.title, dek: page.dek, eyebrow: page.eyebrow };
+}
+
 export async function resolveSharePage(rawPath: string): Promise<SharePage | null> {
   if (!isShareablePublicPath(rawPath)) return null;
   const path = normalizeSharePath(rawPath);
@@ -72,6 +89,9 @@ export async function resolveSharePage(rawPath: string): Promise<SharePage | nul
     title: docs.title,
     dek: docs.dek,
     surface: "docs",
-    eyebrow: "Documentation",
+    eyebrow:
+      path === "/docs/releases" || path.startsWith("/docs/releases/")
+        ? "Releases"
+        : "Documentation",
   };
 }

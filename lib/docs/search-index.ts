@@ -3,7 +3,11 @@
  * Keep entries aligned with section ids / anchors on those pages.
  */
 
-import { listDocsReleases } from "@/lib/docs/releases";
+import {
+  docsReleasePath,
+  listDocsReleases,
+  releaseHighlights,
+} from "@/lib/docs/releases";
 import { listNewsPosts } from "@/lib/news/posts";
 
 export type DocsGuide = "lookup" | "releases" | "news" | "skills" | "mcp" | "api";
@@ -90,8 +94,8 @@ const RELEASES_ENTRIES: DocsSearchEntry[] = [
     id: `release-${release.id}`,
     guide: "releases" as const,
     title: release.title,
-    href: `/docs/releases#${release.id}`,
-    keywords: [release.date, ...release.highlights.slice(0, 3)],
+    href: docsReleasePath(release),
+    keywords: [release.date, ...releaseHighlights(release).slice(0, 6)],
     blurb: release.summary,
   })),
 ];

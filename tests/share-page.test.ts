@@ -3,7 +3,11 @@ import { blogShareImagePath } from "@/lib/news/blog";
 import { listNewsPosts } from "@/lib/news/posts";
 import { publicPageShareMetadata } from "@/lib/share/metadata";
 import { getDocsSharePage } from "@/lib/share/docs-pages";
-import { isShareablePublicPath, resolveSharePage } from "@/lib/share/resolve-page";
+import {
+  isShareablePublicPath,
+  resolveSharePage,
+  shareOgCardCopy,
+} from "@/lib/share/resolve-page";
 
 describe("shareable public pages", () => {
   it("allows news and docs paths and rejects other surfaces", () => {
@@ -23,8 +27,15 @@ describe("shareable public pages", () => {
 
     const docs = await resolveSharePage("/docs/releases");
     expect(docs?.surface).toBe("docs");
-    expect(docs?.eyebrow).toBe("Documentation");
+    expect(docs?.eyebrow).toBe("Releases");
     expect(getDocsSharePage("/docs/releases/")?.path).toBe("/docs/releases");
+
+    const note = await resolveSharePage(
+      "/docs/releases/2026-12-24-1-5-blog-on-this-page"
+    );
+    expect(note?.title).toMatch(/^1\.5/);
+    expect(note?.eyebrow).toBe("Releases");
+    expect(note?.path).toBe("/docs/releases/2026-12-24-1-5-blog-on-this-page");
   });
 
   it("does not treat composer routes as public articles", async () => {
@@ -60,6 +71,18 @@ describe("shareable public pages", () => {
       photo
     );
     expect(meta.twitter?.images?.[0]).toBe(photo);
+  });
+
+  it("uses the generic Releases card for a single-note share image", async () => {
+    const note = await resolveSharePage(
+      "/docs/releases/2026-12-24-1-5-blog-on-this-page"
+    );
+    expect(note).toBeTruthy();
+    const card = shareOgCardCopy(note!);
+    expect(card.eyebrow).toBe("Releases");
+    expect(card.title).toBe("Releases · Lookup");
+    expect(card.dek).toMatch(/shipped features/i);
+    expect(card.title).not.toMatch(/^1\.5/);
   });
 
   it("uses the branded Intellescope card when a blog has no photo", () => {

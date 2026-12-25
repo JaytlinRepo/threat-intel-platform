@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { BRAND_DOMAIN, BRAND_NAME, BRAND_WORDMARK } from "@/lib/brand-constants";
-import { resolveSharePage } from "@/lib/share/resolve-page";
+import { resolveSharePage, shareOgCardCopy } from "@/lib/share/resolve-page";
 import { SHARE_OG_SIZE } from "@/lib/share/share-urls";
 
 export const runtime = "nodejs";
@@ -25,10 +25,11 @@ export async function GET(request: Request) {
   }
 
   const logoSrc = await loadGlobeMark();
+  const card = shareOgCardCopy(page);
   const title =
-    page.title.length > 110 ? `${page.title.slice(0, 107).trimEnd()}…` : page.title;
+    card.title.length > 110 ? `${card.title.slice(0, 107).trimEnd()}…` : card.title;
   const dek =
-    page.dek.length > 180 ? `${page.dek.slice(0, 177).trimEnd()}…` : page.dek;
+    card.dek.length > 180 ? `${card.dek.slice(0, 177).trimEnd()}…` : card.dek;
 
   return new ImageResponse(
     (
@@ -76,7 +77,7 @@ export async function GET(request: Request) {
                 opacity: 0.55,
               }}
             >
-              {page.eyebrow}
+              {card.eyebrow}
             </div>
           </div>
         </div>

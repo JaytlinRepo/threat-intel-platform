@@ -1,3 +1,4 @@
+import { docsReleasePath, getDocsRelease } from "@/lib/docs/releases";
 import { BRAND_NAME } from "@/lib/brand-constants";
 
 const LOOKUP_PRODUCT_NAME = "Lookup";
@@ -43,7 +44,19 @@ export const DOCS_SHARE_PAGES: readonly DocsSharePage[] = [
 
 export function getDocsSharePage(path: string): DocsSharePage | undefined {
   const normalized = normalizeSharePath(path);
-  return DOCS_SHARE_PAGES.find((page) => page.path === normalized);
+  const exact = DOCS_SHARE_PAGES.find((page) => page.path === normalized);
+  if (exact) return exact;
+  const releaseId = normalized.startsWith("/docs/releases/")
+    ? normalized.slice("/docs/releases/".length)
+    : "";
+  if (!releaseId || releaseId.includes("/")) return undefined;
+  const release = getDocsRelease(releaseId);
+  if (!release) return undefined;
+  return {
+    path: docsReleasePath(release),
+    title: release.title,
+    dek: release.summary,
+  };
 }
 
 export function normalizeSharePath(path: string): string {

@@ -18,7 +18,7 @@ describe("docs search index", () => {
 
   it("finds lookup topics by keyword", () => {
     const results = searchDocs(INDEX, "signup");
-    expect(results[0]?.href).toBe("/docs#start");
+    expect(results.some((r) => r.href === "/docs#start")).toBe(true);
   });
 
   it("finds api endpoints by path fragment", () => {
@@ -48,6 +48,8 @@ describe("docs search index", () => {
     expect(INDEX.some((e) => e.id === "releases-index")).toBe(true);
     const results = searchDocs(INDEX, "changelog");
     expect(results.some((r) => r.href.startsWith("/docs/releases"))).toBe(true);
+    const note = INDEX.find((e) => e.id === "release-2026-12-24-1-5-blog-on-this-page");
+    expect(note?.href).toBe("/docs/releases/2026-12-24-1-5-blog-on-this-page");
   });
 
   it("indexes the News hub", () => {

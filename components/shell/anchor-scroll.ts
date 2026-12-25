@@ -19,6 +19,25 @@ function canScroll(element: HTMLElement): boolean {
   return element.scrollHeight > element.clientHeight + 1;
 }
 
+export function scrollElementInRoot(
+  target: HTMLElement,
+  root: HTMLElement,
+  behavior: ScrollBehavior = "smooth",
+  offset: number = ANCHOR_SCROLL_OFFSET_PX
+): void {
+  const targetBox = target.getBoundingClientRect();
+  const rootBox = root.getBoundingClientRect();
+  root.scrollTo({
+    top: computeAnchorScrollTop({
+      targetTop: targetBox.top,
+      rootTop: rootBox.top,
+      rootScrollTop: root.scrollTop,
+      offset,
+    }),
+    behavior,
+  });
+}
+
 export function scrollElementInAnchorRoot(
   target: HTMLElement,
   behavior: ScrollBehavior = "smooth"
@@ -34,16 +53,7 @@ export function scrollElementInAnchorRoot(
     window.scrollTo({ top, behavior });
     return;
   }
-  const targetBox = target.getBoundingClientRect();
-  const rootBox = root.getBoundingClientRect();
-  root.scrollTo({
-    top: computeAnchorScrollTop({
-      targetTop: targetBox.top,
-      rootTop: rootBox.top,
-      rootScrollTop: root.scrollTop,
-    }),
-    behavior,
-  });
+  scrollElementInRoot(target, root, behavior);
 }
 
 export function elementForHash(
