@@ -10,7 +10,11 @@ import {
 
 const DEBOUNCE_MS = 450;
 
-type RemoteInterpretation = InterpretSearchResponse | null;
+// Tag the remote response with the exact input it describes. Without this, a
+// response for a previous keystroke stays in state through the next query's
+// debounce window and gets shown in place of the fresh deterministic parse —
+// stale chips with no loading indicator, defeating the "instant chips" contract.
+type RemoteInterpretation = { input: string; response: InterpretSearchResponse } | null;
 
 /** Instant deterministic chips + debounced Azure refinement when configured. */
 export function useSearchInterpretation(input: string): {
@@ -40,7 +44,7 @@ export function useSearchInterpretation(input: string): {
     const timer = setTimeout(() => {
       void interpretSearchAction(trimmed)
         .then((response) => {
-          if (!cancelled) setRemote(response);
+          if (!cancelled) setRemote({ input: trimmed, response });
         })
         .catch(() => {
           if (!cancelled) setRemote(null);
@@ -60,9 +64,13 @@ export function useSearchInterpretation(input: string): {
     return { result: immediate, source: "deterministic", loading: false };
   }
 
+  // Only trust the remote result when it describes the current input; otherwise
+  // fall back to the fresh deterministic parse (and keep showing loading while
+  // the refinement for this input is still in flight).
+  const fresh = remote && remote.input === trimmed ? remote.response : null;
   return {
-    result: remote?.result ?? immediate,
-    source: remote?.source ?? "deterministic",
-    loading: loading && !remote,
+    result: fresh?.result ?? immediate,
+    source: fresh?.source ?? "deterministic",
+    loading: loading && !fresh,
   };
 }

@@ -14,7 +14,12 @@ import type { WorkbenchEntityTab } from "@/lib/workbench-tabs";
 
 const DEBOUNCE_MS = 450;
 
+// Tag the remote response with the exact input + tab it describes, so a
+// response for a previous keystroke/tab can't leak through the next query's
+// debounce window and be shown in place of the fresh deterministic parse.
 type RemoteInterpretation = {
+  input: string;
+  tab: WorkbenchEntityTab;
   result: EntityInterpretationResult;
   source: InterpretSearchSource;
 } | null;
@@ -51,7 +56,7 @@ export function useEntitySearchInterpretation(
     const timer = setTimeout(() => {
       void interpretEntitySearchAction(trimmed, tab)
         .then((response) => {
-          if (!cancelled) setRemote(response);
+          if (!cancelled) setRemote({ input: trimmed, tab, ...response });
         })
         .catch(() => {
           if (!cancelled) setRemote(null);
@@ -76,11 +81,15 @@ export function useEntitySearchInterpretation(
     };
   }
 
-  const result = remote?.result ?? immediate;
+  // Only trust the remote result when it describes the current input + tab;
+  // otherwise fall back to the fresh deterministic parse and keep showing
+  // loading while the refinement for this input is still in flight.
+  const fresh = remote && remote.input === trimmed && remote.tab === tab ? remote : null;
+  const result = fresh?.result ?? immediate;
   return {
     query: result.query,
     result,
-    source: remote?.source ?? "deterministic",
-    loading: loading && !remote,
+    source: fresh?.source ?? "deterministic",
+    loading: loading && !fresh,
   };
 }
