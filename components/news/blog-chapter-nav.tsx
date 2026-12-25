@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type MouseEvent } from "react";
+import { scrollElementInAnchorRoot } from "@/components/shell/anchor-scroll";
 import type { BlogChapter } from "@/lib/news/render-blog-markdown";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,8 @@ export function BlogChapterNav({
     if (!id) return;
     const index = chaptersRef.current.findIndex((chapter) => chapter.id === id);
     if (index < 0) return;
-    chapterElement(id, index, targetId, false)?.scrollIntoView({ block: "start" });
+    const heading = chapterElement(id, index, targetId, false);
+    if (heading) scrollElementInAnchorRoot(heading, "auto");
   }, [matchOrder, targetId]);
 
   if (chapters.length < minCount) return null;
@@ -132,10 +134,11 @@ function jumpToChapter(
   const target = chapterElement(id, index, targetId, matchOrder);
   if (!target) return;
   event.preventDefault();
-  target.scrollIntoView({
-    behavior: "smooth",
-    block: matchOrder ? "nearest" : "start",
-  });
+  if (matchOrder) {
+    target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } else {
+    scrollElementInAnchorRoot(target);
+  }
   if (matchOrder) return;
   const next = `${window.location.pathname}${window.location.search}#${id}`;
   window.history.replaceState(null, "", next);

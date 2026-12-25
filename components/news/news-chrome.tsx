@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Shield } from "lucide-react";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
+import { AnchorScrollListener } from "@/components/shell/anchor-scroll-listener";
 import { BackToTopButton } from "@/components/shell/back-to-top-button";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { BRAND_NAME } from "@/lib/brand";
@@ -39,6 +40,7 @@ export function NewsChrome({
           ) : null}
           {children}
           </div>
+          <AnchorScrollListener />
           <BackToTopButton />
         </div>
       </div>

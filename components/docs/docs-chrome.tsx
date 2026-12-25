@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Shield } from "lucide-react";
 import { DocsGuideTabs } from "@/components/docs/docs-guide-tabs";
+import { AnchorScrollListener } from "@/components/shell/anchor-scroll-listener";
 import { BackToTopButton } from "@/components/shell/back-to-top-button";
 import { DocsSearchBar } from "@/components/docs/docs-search-bar";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
@@ -55,6 +56,7 @@ export function DocsChrome({ children }: { children: React.ReactNode }) {
           </div>
           <ContentWatermark />
           </div>
+          <AnchorScrollListener />
           <BackToTopButton />
         </div>
       </div>

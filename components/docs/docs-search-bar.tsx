@@ -17,6 +17,7 @@ import {
   SEARCH_FIELD_KBD_CLASS,
   SEARCH_FIELD_SHELL_CLASS,
 } from "@/components/design-system";
+import { scrollElementInAnchorRoot } from "@/components/shell/anchor-scroll";
 import { cn } from "@/lib/utils";
 
 const DOCS_INDEX = buildDocsSearchIndex({ endpoints: DEVELOPER_API_ENDPOINTS });
@@ -69,7 +70,8 @@ export function DocsSearchBar({ className }: { className?: string }) {
     router.push(entry.href);
     if (onSamePage && hash) {
       requestAnimationFrame(() => {
-        document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        const heading = document.getElementById(hash);
+        if (heading) scrollElementInAnchorRoot(heading);
       });
     }
   }
