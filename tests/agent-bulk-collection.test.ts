@@ -76,10 +76,12 @@ describe("bulk-collection how-to help", () => {
     expect(isBulkCollectionHelpQuestion("what does this score mean")).toBe(false);
   });
 
-  it("explains both ways to build one and the plan requirement", () => {
+  it("explains paste, upload, the 100 cap, and that results are not saved", () => {
     const reply = bulkCollectionHelpReply();
     expect(reply).toMatch(/comma/i);
-    expect(reply).toMatch(/Collections/);
-    expect(reply).toMatch(/Pro or Max/);
+    expect(reply).toMatch(/upload/i);
+    expect(reply).toMatch(/100/);
+    expect(reply).toMatch(/Analyst/);
+    expect(reply).toMatch(/not saved/i);
   });
 });

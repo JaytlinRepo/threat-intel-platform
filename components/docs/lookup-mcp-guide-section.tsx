@@ -398,6 +398,11 @@ Example mcpServers entry (JSON):
   }
 }`}
         </DocsCodeBlock>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          Bulk results are not saved. Pass <code className="font-mono text-[12px]">exportFormat</code> on
+          this call if you need a ticket/SIEM paste — session ids from a bulk run cannot be fetched
+          later.
+        </p>
         <DocsCodeBlock label="tools/call · lookup_indicator">
           {`{
   "jsonrpc": "2.0",
@@ -425,6 +430,36 @@ Example mcpServers entry (JSON):
         </DocsCodeBlock>
       </div>
 
+      <div id="mcp-http-bulk" className="scroll-mt-28 space-y-3">
+        <h3 className="text-[17px] font-medium text-foreground">HTTP bulk lookup</h3>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          Scripts that are not MCP clients can POST the same bulk lookup with the same personal
+          token. Cap is 100 indicators. Results are not saved. Daily and monthly usage still apply.
+        </p>
+        <p className="text-[14px] text-foreground/70">
+          Address:{" "}
+          <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[13px]">
+            {PRODUCTION_HOST}/api/lookup/bulk
+          </code>
+        </p>
+        <DocsCodeBlock label="POST /api/lookup/bulk">
+          {`curl -sS ${PRODUCTION_HOST}/api/lookup/bulk \\
+  -H "Authorization: Bearer pk_live_YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "values": ["203.0.113.45", "evil.example"],
+    "exportFormat": "csv"
+  }'`}
+        </DocsCodeBlock>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          You can also send a list as <code className="font-mono text-[12px]">text</code> (alert paste
+          or CSV), as <code className="font-mono text-[12px]">text/plain</code> /{" "}
+          <code className="font-mono text-[12px]">text/csv</code>, or as a multipart file field named{" "}
+          <code className="font-mono text-[12px]">file</code> or{" "}
+          <code className="font-mono text-[12px]">list</code>.
+        </p>
+      </div>
+
       <div id="mcp-quotas" className="scroll-mt-28 space-y-3">
         <h3 className="text-[17px] font-medium text-foreground">Plans &amp; limits</h3>
         <p className="text-[14px] leading-relaxed text-foreground/75">
@@ -436,6 +471,11 @@ Example mcpServers entry (JSON):
           <li>
             <code className="font-mono text-[12px]">lookup_indicator</code> bills lookup usage (or
             manual refresh when <code className="font-mono text-[12px]">refresh</code> is true).
+          </li>
+          <li>
+            <code className="font-mono text-[12px]">bulk_lookup_indicators</code> and{" "}
+            <code className="font-mono text-[12px]">POST /api/lookup/bulk</code> bill one lookup per
+            unique indicator (max 100). Those results are not saved.
           </li>
           <li>
             <code className="font-mono text-[12px]">get_lookup_report</code> bills the report quota.

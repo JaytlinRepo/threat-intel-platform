@@ -15,6 +15,7 @@ import {
 import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import { requestLookupBriefGeneration } from "@/lib/indicator-brief-client";
+import { isEphemeralLookupSessionId } from "@/lib/ide/bulk-lookup";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import type { IndicatorAgentBrief, IndicatorBriefSource } from "@/lib/indicator-brief-types";
 
@@ -153,6 +154,16 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
     const lookupSession = sessionRef.current;
     if (!lookupSession?.intelProfile) {
       setBrief(null);
+      setSynthesisLoading(false);
+      setThinkingActive(false);
+      setShowThinking(false);
+      setThinkingTarget("");
+      return;
+    }
+
+    if (isEphemeralLookupSessionId(sessionId)) {
+      setBrief(buildDeterministicAgentBrief(lookupSession.intelProfile));
+      setSource("deterministic");
       setSynthesisLoading(false);
       setThinkingActive(false);
       setShowThinking(false);

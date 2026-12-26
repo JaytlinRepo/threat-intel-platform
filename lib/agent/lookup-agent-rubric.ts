@@ -39,7 +39,7 @@ export const LOOKUP_ABILITIES_CAN: AgentAbility[] = [
     domain: "research",
     label: "Build a bulk collection",
     detail:
-      "Look up several IOCs at once — give me the list and they're saved together under **Collections**. Bulk needs a Pro or Max plan.",
+      "Look up up to 100 IOCs at once — paste a list or upload a text/CSV file. Results stay in the current tab and are not saved. Bulk needs the Analyst plan.",
   },
   {
     id: "lookup_help",
@@ -218,10 +218,10 @@ export function bulkCollectionHelpReply(): string {
     "A **collection** is a set of indicators you look up together — handy for a batch of IOCs from one incident or report.",
     "",
     "**Two ways to make one:**",
-    "• Paste the indicators **separated by commas** in the search bar (e.g. `1.1.1.1, evil.example.com, <hash>`) — that runs them as a bulk lookup and saves the set under **Collections**.",
-    '• Or just give me the list here — say "create a collection with 1.1.1.1, evil.example.com, <hash>" and I\'ll build it.',
+    "• Paste the indicators **separated by commas** in the search bar (e.g. `1.1.1.1, evil.example.com, <hash>`), or **upload a .txt/.csv list** (up to 100).",
+    '• Or just give me the list here — say "look up 1.1.1.1, evil.example.com, <hash>" and I\'ll run them together.',
     "",
-    "Bulk lookups need a **Pro or Max** plan. Once built, the collection is saved in the left sidebar under **Collections** to reopen anytime.",
+    "Bulk lookups need the **Analyst** plan. Results stay in the current tab and are **not saved** — export CSV if you need a copy.",
   ].join("\n");
 }
 

@@ -708,10 +708,13 @@ export function LookupProvider({
   );
 
   const clearError = useCallback(() => setError(null), []);
+  const reportError = useCallback((message: string) => setError(message), []);
 
   const contextValue = useMemo(
     () => ({
       runLookup,
+      runBulkList: runBulkLookup,
+      reportError,
       runCompare,
       busy,
       busyKind,
@@ -747,6 +750,8 @@ export function LookupProvider({
     }),
     [
       runLookup,
+      runBulkLookup,
+      reportError,
       runCompare,
       busy,
       busyKind,

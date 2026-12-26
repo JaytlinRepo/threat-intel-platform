@@ -24,6 +24,7 @@ const TOC = [
   { id: "mcp-connect", label: "Connect to Claude" },
   { id: "mcp-tools", label: "Tools" },
   { id: "mcp-examples", label: "Mock calls" },
+  { id: "mcp-http-bulk", label: "HTTP bulk" },
   { id: "mcp-quotas", label: "Plans & limits" },
 ] as const;
 

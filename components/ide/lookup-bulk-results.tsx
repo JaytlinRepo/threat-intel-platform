@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, ChevronRight, Download, Loader2, Pencil, Plus, Search, X } from "lucide-react";
 import { ScoreChip } from "@/components/design-system";
 import { LookupDetail } from "@/components/ide/lookup-detail";
+import { LookupBulkUploadButton } from "@/components/ide/lookup-bulk-upload-button";
 import { LookupSegmentSearchInput } from "@/components/ide/lookup-segment-search-input";
 import type { BulkCollectionMutationResult, BulkResult } from "@/components/ide/ide-lookup-context";
 import { exportBulkLookupCsv } from "@/lib/ide/bulk-lookup-export";
@@ -190,7 +191,7 @@ export function LookupBulkResults({
                 : `${results.length} indicators`}
               {isLoading
                 ? ` · fetching ${summary.succeeded + summary.failed} of ${summary.total}`
-                : null}
+                : " · not saved"}
             </p>
           </div>
           <button
@@ -204,23 +205,35 @@ export function LookupBulkResults({
           </button>
         </div>
 
-        <LookupSegmentSearchInput
-          value={addInput}
-          onChange={(next) => {
-            setAddInput(next);
-            if (addError) setAddError(null);
-          }}
-          onSubmit={submitAdd}
-          excludeSegments={collectionSegments}
-          disabled={atCollectionLimit}
-          placeholder={
-            atCollectionLimit
-              ? `Collection full (${BULK_LOOKUP_MAX_SIZE} indicators)`
-              : "Add indicators to this collection (comma-separated)…"
-          }
-          ariaLabel="Add indicators to this collection"
-          icon={<Plus className="h-3.5 w-3.5" />}
-        />
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <LookupSegmentSearchInput
+              value={addInput}
+              onChange={(next) => {
+                setAddInput(next);
+                if (addError) setAddError(null);
+              }}
+              onSubmit={submitAdd}
+              excludeSegments={collectionSegments}
+              disabled={atCollectionLimit}
+              placeholder={
+                atCollectionLimit
+                  ? `List full (${BULK_LOOKUP_MAX_SIZE} indicators)`
+                  : "Add indicators (comma-separated)…"
+              }
+              ariaLabel="Add indicators to this list"
+              icon={<Plus className="h-3.5 w-3.5" />}
+            />
+          </div>
+          <LookupBulkUploadButton
+            compact
+            disabled={atCollectionLimit}
+            onValues={async (values) => {
+              await submitAdd(values.join(", "));
+            }}
+            onError={setAddError}
+          />
+        </div>
         {addError && <p className="text-[12px] text-red-700 dark:text-red-200/85">{addError}</p>}
 
         <div className="flex flex-wrap items-center justify-end gap-3">

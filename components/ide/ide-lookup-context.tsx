@@ -61,6 +61,9 @@ export type BulkCollectionMutationResult =
 /** Shared lookup state so the top-nav search and the workspace body stay in sync. */
 export interface IdeLookupContextValue {
   runLookup: (raw: string) => Promise<void>;
+  /** Bulk list (paste or upload). Results are not saved. */
+  runBulkList: (values: string[]) => Promise<void>;
+  reportError: (message: string) => void;
   runCompare: (left: string, right: string) => Promise<void>;
   busy: boolean;
   /** What kind of work is in flight — drives loading chrome. */

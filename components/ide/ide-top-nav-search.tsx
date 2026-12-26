@@ -7,6 +7,7 @@ import {
   SEARCH_FIELD_KBD_CLASS,
   SEARCH_FIELD_SHELL_CLASS,
 } from "@/components/design-system";
+import { LookupBulkUploadButton } from "@/components/ide/lookup-bulk-upload-button";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { openLookupPalette } from "@/lib/ide/lookup-hotkeys";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,7 @@ import { cn } from "@/lib/utils";
 export function IdeTopNavSearch() {
   const ctx = useIdeLookup();
   if (!ctx) return null;
-  const { busy, bulkAllowed, usageExhausted } = ctx;
+  const { busy, bulkAllowed, usageExhausted, runBulkList, reportError } = ctx;
 
   return (
     <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
@@ -49,7 +50,7 @@ export function IdeTopNavSearch() {
             usageExhausted
               ? "Daily Usage limit reached — resets tomorrow (UTC)"
               : bulkAllowed
-                ? "IP, domain, URL, or hash — separate with commas for bulk"
+                ? "IP, domain, URL, or hash — commas or upload a list (100)"
                 : "IP, domain, URL, or hash"
           }
           className={cn(SEARCH_FIELD_INPUT_CLASS, "cursor-pointer")}
@@ -63,6 +64,14 @@ export function IdeTopNavSearch() {
           </kbd>
         )}
       </div>
+      {bulkAllowed ? (
+        <LookupBulkUploadButton
+          disabled={busy || usageExhausted}
+          label="Upload list"
+          onValues={(values) => void runBulkList(values)}
+          onError={reportError}
+        />
+      ) : null}
     </div>
   );
 }

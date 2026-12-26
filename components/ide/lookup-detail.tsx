@@ -45,6 +45,7 @@ import {
   buildLookupExport,
   formatLookupExport,
 } from "@/lib/ide/lookup-export";
+import { isEphemeralLookupSessionId } from "@/lib/ide/bulk-lookup";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import { withReportSensitivity } from "@/lib/indicator-report";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -61,6 +62,10 @@ const DETAIL_TABS: { id: DetailTab; label: string }[] = [
 
 export function LookupDetail({ session }: { session: LookupSessionWithVerdict }) {
   const lookup = useIdeLookup();
+  const ephemeral = isEphemeralLookupSessionId(session.id);
+  const visibleTabs = ephemeral
+    ? DETAIL_TABS.filter((tab) => tab.id !== "reports")
+    : DETAIL_TABS;
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [notes, setNotes] = useState(session.notes ?? "");
   const [reportBusy, setReportBusy] = useState(false);
@@ -106,7 +111,10 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
     function onTab(event: Event) {
       const index = (event as CustomEvent<{ index: number }>).detail?.index;
       if (typeof index === "number" && index >= 0 && index < DETAIL_TABS.length) {
-        setActiveTab(DETAIL_TABS[index].id);
+        const tab = DETAIL_TABS[index];
+        if (!tab) return;
+        if (ephemeral && tab.id === "reports") return;
+        setActiveTab(tab.id);
       }
     }
     function onCopy() {
@@ -127,6 +135,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
       void copyTextToClipboard(markdown);
     }
     function onFocusNotes() {
+      if (ephemeral) return;
       // Notes live on the Overview tab; switch there before focusing so the
       // field is mounted, then focus on the next frame.
       setActiveTab("overview");
@@ -148,6 +157,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
       window.removeEventListener(LOOKUP_FOCUS_NOTES_EVENT, onFocusNotes);
     };
   }, [
+    ephemeral,
     session.normalizedValue,
     session.indicatorType,
     session.verdictChip,
@@ -157,6 +167,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
   ]);
 
   async function saveNotes() {
+    if (ephemeral) return;
     try {
       await ideSaveNotesAction(session.id, notes);
       setNotesStatus("saved");
@@ -228,13 +239,19 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               />
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <LookupShareButton
-                sessionId={session.id}
-                sensitivity={reportSensitivity}
-                disabled={Boolean(lookup?.reportExhausted)}
-                onCreated={() => void lookup?.refreshUsage()}
-                className="max-w-xl"
-              />
+              {ephemeral ? (
+                <p className="text-[13px] text-foreground/60">
+                  From a list — not saved. Export CSV from the batch if you need a copy.
+                </p>
+              ) : (
+                <LookupShareButton
+                  sessionId={session.id}
+                  sensitivity={reportSensitivity}
+                  disabled={Boolean(lookup?.reportExhausted)}
+                  onCreated={() => void lookup?.refreshUsage()}
+                  className="max-w-xl"
+                />
+              )}
               {(session.verdictChip || session.verdictEvidence.length > 0) && (
                 <LookupCopyAsButton session={session} />
               )}
@@ -303,7 +320,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
       )}
 
       <nav role="tablist" className={cn("mt-5", SOFT_TAB_DETAIL_STRIP_CLASS)}>
-        {DETAIL_TABS.map((tab) => (
+        {visibleTabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -363,11 +380,14 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 <p className="mt-2 text-[13px] text-foreground/60">{openContext.verdictLine}</p>
               </section>
             )}
-            <LookupOutcomeCapture
-              sessionId={session.id}
-              initialOutcome={session.analystOutcome}
-            />
-            <LookupCommunityRemarks session={session} />
+            {!ephemeral && (
+              <LookupOutcomeCapture
+                sessionId={session.id}
+                initialOutcome={session.analystOutcome}
+              />
+            )}
+            {!ephemeral && <LookupCommunityRemarks session={session} />}
+            {!ephemeral && (
             <section>
               <h3 className="mb-2 text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                 Your notes
@@ -393,6 +413,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 </p>
               )}
             </section>
+            )}
           </div>
         )}
 
@@ -414,10 +435,12 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 Source resources
               </h3>
               <div className="mt-3 space-y-4">
-                <LookupEnrichmentRefresh
-                  sessionId={session.id}
-                  lastManualEnrichmentAt={session.lastManualEnrichmentAt}
-                />
+                {!ephemeral && (
+                  <LookupEnrichmentRefresh
+                    sessionId={session.id}
+                    lastManualEnrichmentAt={session.lastManualEnrichmentAt}
+                  />
+                )}
                 <SourceResourcesView enrichment={session.enrichment} />
               </div>
             </div>

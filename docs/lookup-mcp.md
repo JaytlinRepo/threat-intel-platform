@@ -6,6 +6,7 @@ canonical interface for alert triage outside the web UI.
 | | |
 |---|---|
 | URL | `POST /api/lookup/mcp` (also `GET` for discovery) |
+| HTTP bulk | `POST /api/lookup/bulk` (same token; results are not saved) |
 | Transport | Streamable HTTP JSON-RPC (`2025-06-18`) |
 | Auth | `Authorization: Bearer pk_live_…` (Lookup personal API token) |
 | Docs | `/docs/mcp` |
@@ -14,8 +15,8 @@ canonical interface for alert triage outside the web UI.
 ## Analyst workflow (no web UI)
 
 1. **`parse_indicators`** — paste defanged alert text (`hxxp`, `[.]`, …)
-2. **`bulk_lookup_indicators`** — enrich + score; returns **ranked** verdicts (optional inline `exportFormat`)
-3. **`export_lookup` / `export_bulk_lookup`** — markdown, CSV, or STIX 2.1 for the ticket/SIEM
+2. **`bulk_lookup_indicators`** — enrich + score; returns **ranked** verdicts (optional inline `exportFormat`). Results are **not saved**.
+3. **`exportFormat` on that same call** — markdown, CSV, or STIX 2.1 for the ticket/SIEM. Stored single lookups still use `export_lookup`.
 
 Single-IOC research still uses `lookup_indicator` → `export_lookup`.
 
@@ -25,7 +26,7 @@ Single-IOC research still uses `lookup_indicator` → `export_lookup`.
 |------|--------|------|
 | `parse_indicators` | No | Defang + extract IOCs from paste |
 | `lookup_indicator` | Lookup / refresh | One IOC enrich + score + `glanceWhy` |
-| `bulk_lookup_indicators` | Lookup (per new unique IOC, max 50) | Alert-shaped triage, ranked |
+| `bulk_lookup_indicators` | Lookup (per unique IOC, max 100) | Alert/CSV triage, ranked, **not saved** |
 | `get_lookup_session` | No | Fetch prior session (includes `glanceWhy`, pinned model) |
 | `list_lookup_history` | No | Recent sessions |
 | `get_lookup_report` | Report | Structured report |
@@ -133,4 +134,17 @@ Hosts that accept a remote HTTP MCP URL directly take the same two values:
 ```
 
 Exact config keys vary by client; the required values are the URL and Bearer token.
-Implementation: `lib/lookup/mcp/*`, route `app/api/lookup/mcp/route.ts`. Ops shared with the web app via `lib/ide/lookup-ops.ts` and `lib/ide/bulk-lookup-ops.ts`.
+Implementation: `lib/lookup/mcp/*`, route `app/api/lookup/mcp/route.ts`. HTTP bulk: `POST /api/lookup/bulk` (`lib/lookup/http/*`). Ops shared with the web app via `lib/ide/lookup-ops.ts` and `lib/ide/bulk-lookup-ops.ts`.
+
+## HTTP bulk (`POST /api/lookup/bulk`)
+
+Same auth, plan gates, quota, and 100-indicator cap as MCP. Same `persist: false` path as the web Upload list. Body:
+
+```json
+{
+  "values": ["203.0.113.45", "evil.example"],
+  "exportFormat": "csv"
+}
+```
+
+`text` accepts alert paste or a CSV/list. `text/plain`, `text/csv`, or multipart `file`/`list` also work. Response includes `persisted: false` and ranked rows — there is no follow-up GET by session id.

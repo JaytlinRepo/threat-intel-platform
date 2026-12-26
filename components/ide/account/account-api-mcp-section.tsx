@@ -33,6 +33,11 @@ function mcpEndpointUrl(): string {
   return `${window.location.origin}/api/lookup/mcp`;
 }
 
+function bulkHttpEndpointUrl(): string {
+  if (typeof window === "undefined") return "/api/lookup/bulk";
+  return `${window.location.origin}/api/lookup/bulk`;
+}
+
 export function AccountApiMcpSection() {
   const { data: session, status } = useSession();
   const persistenceOn = isPersistenceEnabledClient();
@@ -122,6 +127,7 @@ export function AccountApiMcpSection() {
   const active = (keys ?? []).filter((key) => key.status === "active");
   const connectedApps = apps ?? [];
   const endpoint = mcpEndpointUrl();
+  const bulkEndpoint = bulkHttpEndpointUrl();
 
   if (status === "loading") {
     return (
@@ -169,6 +175,12 @@ export function AccountApiMcpSection() {
         </p>
         <div className="rounded-md border border-foreground/10 bg-black/30 px-3 py-2 font-mono text-[12px] text-foreground/85 break-all">
           {endpoint}
+        </div>
+        <p className="text-[13px] leading-relaxed text-foreground/70">
+          Scripts can POST a list of up to 100 indicators (not saved) at:
+        </p>
+        <div className="rounded-md border border-foreground/10 bg-black/30 px-3 py-2 font-mono text-[12px] text-foreground/85 break-all">
+          {bulkEndpoint}
         </div>
         <p className="text-[13px] text-foreground/65">
           Full setup guide:{" "}

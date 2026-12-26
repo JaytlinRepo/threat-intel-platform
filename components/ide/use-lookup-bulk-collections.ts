@@ -1,12 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { ideBulkLookupAction, ideGetSessionAction } from "@/lib/ide/actions";
 import {
   bulkCollectionNeedsSessionHydration,
   hydrateBulkCollectionRows,
-  loadSavedBulkCollections,
-  saveSavedBulkCollections,
   type SavedBulkCollection,
 } from "@/lib/ide/bulk-collections-storage";
 import { collectLookupSegments } from "@/lib/ide/lookup-search-input";
@@ -26,11 +24,8 @@ import type {
 } from "@/components/ide/ide-lookup-context";
 
 /**
- * Owns saved bulk indicator collections: per-user localStorage persistence,
- * keeping the sidebar entry in sync with its open tab, and the
- * collection-scoped actions (reopen, rename, remove, add-to). Tab state
- * itself stays in `LookupProvider`; this hook is handed the setters it
- * needs so collection mutations can update the matching tab in place.
+ * Owns in-session bulk lists: sidebar entries stay in sync with open tabs.
+ * Lists are not written to localStorage or Lookup history.
  */
 export function useLookupBulkCollections({
   collectionsUserId,
@@ -58,22 +53,10 @@ export function useLookupBulkCollections({
   refreshMeta: () => Promise<void>;
 }) {
   const [collections, setCollections] = useState<SavedBulkCollection[]>([]);
-  const [collectionsReady, setCollectionsReady] = useState(false);
-  const collectionsLoadedForUserRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    setCollectionsReady(false);
-    collectionsLoadedForUserRef.current = undefined;
-    setCollections(loadSavedBulkCollections(collectionsUserId));
-    collectionsLoadedForUserRef.current = collectionsUserId;
-    setCollectionsReady(true);
+    setCollections([]);
   }, [collectionsUserId]);
-
-  useEffect(() => {
-    if (!collectionsReady) return;
-    if (collectionsLoadedForUserRef.current !== collectionsUserId) return;
-    saveSavedBulkCollections(collectionsUserId, collections);
-  }, [collections, collectionsUserId, collectionsReady]);
 
   const summarizeBulkResults = useCallback((results: IdeBulkLookupRow[]) => {
     const complete = results.filter((row) => !row.pending);

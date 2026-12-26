@@ -40,7 +40,7 @@ describe("Lookup MCP protocol", () => {
       result?: { serverInfo?: { name?: string; version?: string }; protocolVersion?: string };
     };
     expect(body.result?.serverInfo?.name).toBe("intellescope-lookup");
-    expect(body.result?.serverInfo?.version).toBe("1.1.0");
+    expect(body.result?.serverInfo?.version).toBe("1.2.0");
     expect(body.result?.protocolVersion).toBe("2025-06-18");
     expect(result.sessionId).toBeTruthy();
   });
@@ -93,6 +93,20 @@ describe("Lookup MCP protocol", () => {
     const result = await callLookupMcpTool(actor, "bulk_lookup_indicators", {});
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain("values[] or text");
+  });
+
+  it("refuses ephemeral bulk session ids on get and export", async () => {
+    const getResult = await callLookupMcpTool(actor, "get_lookup_session", {
+      sessionId: "ephemeral:abc",
+    });
+    expect(getResult.isError).toBe(true);
+    expect(getResult.content[0]?.text).toContain("not saved");
+
+    const exportResult = await callLookupMcpTool(actor, "export_bulk_lookup", {
+      sessionIds: ["ephemeral:abc", "ephemeral:def"],
+    });
+    expect(exportResult.isError).toBe(true);
+    expect(exportResult.content[0]?.text).toContain("exportFormat");
   });
 
   it("compacts session payloads for MCP clients", () => {

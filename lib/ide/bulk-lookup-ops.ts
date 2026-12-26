@@ -115,6 +115,7 @@ export async function performBulkLookup(
         const record = await performLookup(actor, {
           value: leader.raw,
           prepaid: true,
+          persist: false,
         });
         return { ok: true, group, record };
       } catch (error) {

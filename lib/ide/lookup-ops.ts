@@ -41,6 +41,7 @@ import {
 import { normalizeIdePlan, planHistoryLimit, type IdePlan } from "./plans";
 import { buildIdeLookupReport } from "./report";
 import { parseLookupInput, shouldRunLookupEnrichment } from "./lookup-quota";
+import { EPHEMERAL_LOOKUP_SESSION_PREFIX } from "./bulk-lookup";
 import { lookupEnrichmentNeedsRecovery, withOtxAssociatedFilesProbeMarked } from "./lookup-enrichment";
 import {
   canSuggestLookupPrefix,
@@ -146,6 +147,32 @@ export function withLookupDerivedView(
   };
 }
 
+function makeEphemeralLookupSession(input: {
+  indicatorType: IndicatorType;
+  value: string;
+  normalizedValue: string;
+  enrichment: LookupSessionRecord["enrichment"];
+  mitreTechniqueIds: string[];
+  inferredActivityClass: LookupSessionRecord["inferredActivityClass"];
+}): LookupSessionRecord {
+  const now = new Date().toISOString();
+  return {
+    id: `${EPHEMERAL_LOOKUP_SESSION_PREFIX}${crypto.randomUUID()}`,
+    indicatorType: input.indicatorType,
+    value: input.value,
+    normalizedValue: input.normalizedValue,
+    enrichment: input.enrichment,
+    brief: null,
+    mitreTechniqueIds: input.mitreTechniqueIds,
+    inferredActivityClass: input.inferredActivityClass,
+    notes: null,
+    analystOutcome: null,
+    lastManualEnrichmentAt: null,
+    createdAt: now,
+    lastViewedAt: now,
+  };
+}
+
 export async function performLookup(
   actor: LookupActor,
   input: {
@@ -155,9 +182,12 @@ export async function performLookup(
     refresh?: boolean;
     /** Quota already consumed by the caller (e.g. bulk prepaid). Skip assert+record. */
     prepaid?: boolean;
+    /** Skip writing a Lookup session / history row (bulk list upload). */
+    persist?: boolean;
   }
 ): Promise<LookupSessionWithVerdict> {
   const { tenantId, userId } = actor;
+  const persist = input.persist !== false;
   const { type, value } = parseLookupInput(input.value, input.indicatorType);
 
   let existing: LookupSessionRecord | null = null;
@@ -177,6 +207,18 @@ export async function performLookup(
     needsRecovery,
   });
   if (!shouldEnrich && existing) {
+    if (!persist) {
+      return withLookupDerivedView(
+        makeEphemeralLookupSession({
+          indicatorType: existing.indicatorType,
+          value: existing.value,
+          normalizedValue: existing.normalizedValue,
+          enrichment: existing.enrichment,
+          mitreTechniqueIds: existing.mitreTechniqueIds,
+          inferredActivityClass: existing.inferredActivityClass,
+        })
+      );
+    }
     const record = await updateLookupSession({
       tenantId,
       sessionId: existing.id,
@@ -208,7 +250,16 @@ export async function performLookup(
   const manualRefreshAt = isManualRefresh ? new Date() : undefined;
 
   let record: LookupSessionRecord;
-  if (existing) {
+  if (!persist) {
+    record = makeEphemeralLookupSession({
+      indicatorType: type,
+      value: input.value.trim(),
+      normalizedValue: value,
+      enrichment,
+      mitreTechniqueIds: techniqueIds,
+      inferredActivityClass: activityClass,
+    });
+  } else if (existing) {
     record = await updateLookupSession({
       tenantId,
       sessionId: existing.id,
@@ -251,9 +302,9 @@ export async function performLookup(
   }
 
   const view = withLookupDerivedView(record);
-  // Live flywheel: deposit the analyst-facing score into the outcome ledger
-  // (fire-and-forget; gated by OUTCOME_LEDGER_LIVE).
-  scheduleLookupLedgerSnapshot(tenantId, view);
+  if (persist) {
+    scheduleLookupLedgerSnapshot(tenantId, view);
+  }
   return view;
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BULK_LOOKUP_MAX_SIZE,
   bulkCollectionDisplayTitle,
   defaultBulkCollectionTitle,
   filterBulkLookupRows,
@@ -149,5 +150,9 @@ describe("bulk lookup helpers", () => {
       accepted: ["8.8.8.8"],
       duplicates: ["1.2.3.4", "8.8.8.8"],
     });
+  });
+
+  it("caps a bulk list at 100 indicators", () => {
+    expect(BULK_LOOKUP_MAX_SIZE).toBe(100);
   });
 });

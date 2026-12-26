@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Bug, Clock, Crosshair, Home, Search, ShieldAlert, Settings } from "lucide-react";
+import { LookupBulkUploadButton } from "@/components/ide/lookup-bulk-upload-button";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { ideHistoryEntryLabel } from "@/lib/ide/history-entry";
 import { LOOKUP_OPEN_PALETTE_EVENT } from "@/lib/ide/lookup-hotkeys";
@@ -265,10 +266,31 @@ export function LookupCommandPalette() {
                 setOpen(false);
               }
             }}
-            placeholder={showGhost ? clipboardSuggestion!.value : "Search indicators, history, actions…"}
+            placeholder={
+              showGhost
+                ? clipboardSuggestion!.value
+                : lookup.bulkAllowed
+                  ? "Search, paste a list, or upload…"
+                  : "Search indicators, history, actions…"
+            }
             aria-label="Command palette search"
             className="w-full bg-transparent py-3 text-[14px] text-foreground outline-none placeholder:text-foreground/40"
           />
+          {lookup.bulkAllowed ? (
+            <LookupBulkUploadButton
+              compact
+              label="Upload list"
+              disabled={lookup.busy || lookup.usageExhausted}
+              onValues={(values) => {
+                setOpen(false);
+                void lookup.runBulkList(values);
+              }}
+              onError={(message) => {
+                setOpen(false);
+                lookup.reportError(message);
+              }}
+            />
+          ) : null}
           {showGhost && (
             <span className="flex shrink-0 items-center gap-1.5 pl-2">
               {clipboardSuggestion!.badge && (

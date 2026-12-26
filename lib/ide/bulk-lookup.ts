@@ -20,7 +20,12 @@ export interface IdeBulkLookupRow {
 
 /** How many indicators to enrich at once in a bulk batch. */
 export const BULK_LOOKUP_CONCURRENCY = 4;
-export const BULK_LOOKUP_MAX_SIZE = 50;
+export const BULK_LOOKUP_MAX_SIZE = 100;
+export const EPHEMERAL_LOOKUP_SESSION_PREFIX = "ephemeral:";
+
+export function isEphemeralLookupSessionId(id: string): boolean {
+  return id.startsWith(EPHEMERAL_LOOKUP_SESSION_PREFIX);
+}
 
 export function defaultBulkCollectionTitle(count: number): string {
   return `Bulk (${count})`;

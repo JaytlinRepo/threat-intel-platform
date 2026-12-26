@@ -246,12 +246,13 @@ const MCP_ENTRIES: DocsSearchEntry[] = [
     href: "/docs/mcp#mcp-tools",
     keywords: [
       "lookup_indicator",
+      "bulk_lookup_indicators",
       "get_lookup_session",
       "list_lookup_history",
       "get_lookup_report",
       "suggest_indicators",
     ],
-    blurb: "lookup_indicator, history, report, and suggest tools.",
+    blurb: "lookup_indicator, bulk_lookup_indicators, history, report, and suggest tools.",
   },
   {
     id: "mcp-examples",
@@ -260,6 +261,21 @@ const MCP_ENTRIES: DocsSearchEntry[] = [
     href: "/docs/mcp#mcp-examples",
     keywords: ["tools/call", "json-rpc", "mock"],
     blurb: "Sample JSON-RPC tools/call payloads and results.",
+  },
+  {
+    id: "mcp-http-bulk",
+    guide: "mcp",
+    title: "HTTP bulk lookup",
+    href: "/docs/mcp#mcp-http-bulk",
+    keywords: [
+      "/api/lookup/bulk",
+      "bulk lookup",
+      "upload list",
+      "csv",
+      "rest",
+      "http api",
+    ],
+    blurb: "POST /api/lookup/bulk with the same token as MCP. Results are not saved.",
   },
   {
     id: "mcp-quotas",

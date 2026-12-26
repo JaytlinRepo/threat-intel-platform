@@ -74,7 +74,7 @@ import {
   upsertIdeCveAssessmentCache,
 } from "@/lib/persistence/repositories/ide-cve-assessment-cache";
 import { normalizeCveId } from "@/lib/platform-feeds/cve-id";
-import type { IdeBulkLookupRow } from "./bulk-lookup";
+import { BULK_LOOKUP_MAX_SIZE, type IdeBulkLookupRow } from "./bulk-lookup";
 import {
   assertBulkLookupQuotaForActor,
   performBulkLookup,
@@ -792,7 +792,9 @@ export async function idePrepareBulkLookupAction(lines: string[]): Promise<void>
 
   const values = lines.map((line) => line.trim()).filter(Boolean);
   if (values.length === 0) throw new Error("Paste at least one indicator");
-  if (values.length > 50) throw new Error("Maximum 50 indicators per bulk run");
+  if (values.length > BULK_LOOKUP_MAX_SIZE) {
+    throw new Error(`Maximum ${BULK_LOOKUP_MAX_SIZE} indicators per bulk run`);
+  }
 
   await assertBulkLookupQuotaForActor(
     { tenantId: ctx.tenantId, userId: session.userId },

@@ -96,14 +96,14 @@ export function ReleasePreview({ release }: { release: DocsRelease }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="release-preview-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm sm:p-8 lg:p-12"
       onClick={close}
     >
       <div
-        className="relative flex h-[min(90vh,840px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-foreground/15 bg-background shadow-[0_24px_64px_-28px_hsl(var(--foreground)/0.45)]"
+        className="relative flex h-[min(90dvh,calc(100dvh-5rem))] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-foreground/15 bg-background shadow-[0_24px_64px_-28px_hsl(var(--foreground)/0.45)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-foreground/10 px-5 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-foreground/10 px-5 py-3 sm:px-8">
           <p className="text-[12px] uppercase tracking-[0.18em] text-foreground/55">
             Release
           </p>
@@ -120,7 +120,7 @@ export function ReleasePreview({ release }: { release: DocsRelease }) {
           <div
             ref={scrollRef}
             data-release-preview-scroll
-            className="absolute inset-0 overflow-y-auto overscroll-contain px-5 py-6"
+            className="absolute inset-0 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8 sm:py-8"
           >
             <div className="space-y-4 pb-16">
               <h2 id="release-preview-title" className="sr-only">
@@ -131,7 +131,7 @@ export function ReleasePreview({ release }: { release: DocsRelease }) {
           </div>
           <ReleasePreviewBackToTop scrollRef={scrollRef} />
         </div>
-        <div className="shrink-0 border-t border-foreground/10 px-5 py-3">
+        <div className="shrink-0 border-t border-foreground/10 px-5 py-3 sm:px-8">
           <ShareBar path={path} title={release.title} text={release.summary} />
         </div>
       </div>

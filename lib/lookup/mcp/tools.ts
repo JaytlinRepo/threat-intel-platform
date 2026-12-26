@@ -8,24 +8,25 @@ import {
   performSuggestLookup,
 } from "@/lib/ide/lookup-ops";
 import { ensureLookupBrief } from "@/lib/ide/lookup-brief";
-import {
-  performBulkLookup,
-  rankBulkLookupForTriage,
-} from "@/lib/ide/bulk-lookup-ops";
-import {
-  formatBulkLookupExport,
-  sessionToLookupExportFormat,
-} from "@/lib/ide/bulk-lookup-export";
+import { formatBulkLookupExport, sessionToLookupExportFormat } from "@/lib/ide/bulk-lookup-export";
 import { extractIocsFromText } from "@/lib/agent/attachments";
-import { BULK_LOOKUP_MAX_SIZE } from "@/lib/ide/bulk-lookup";
+import {
+  BULK_LOOKUP_MAX_SIZE,
+  isEphemeralLookupSessionId,
+  type IdeBulkLookupRow,
+} from "@/lib/ide/bulk-lookup";
+import { resolveBulkLookupValues } from "@/lib/ide/bulk-lookup-input";
+import {
+  parseLookupExportFormat,
+  runRemoteBulkLookup,
+} from "@/lib/lookup/bulk-remote";
 import type { LookupExportFormat } from "@/lib/ide/lookup-export";
 import type { IndicatorType, Sensitivity } from "@/lib/types";
 import { toLookupMcpHistory, toLookupMcpReport, toLookupMcpSession } from "./dto";
-import type { IdeBulkLookupRow } from "@/lib/ide/bulk-lookup";
 
 export const LOOKUP_MCP_SERVER_INFO = {
   name: "intellescope-lookup",
-  version: "1.1.0",
+  version: "1.2.0",
 } as const;
 
 export const LOOKUP_MCP_PROTOCOL_VERSION = "2025-06-18";
@@ -48,6 +49,9 @@ const SENSITIVITIES: Sensitivity[] = [
 
 const EXPORT_FORMATS: LookupExportFormat[] = ["markdown", "csv", "stix"];
 
+const BULK_NOT_SAVED_ERROR =
+  "Bulk lookup results are not saved. Pass exportFormat on bulk_lookup_indicators in the same call.";
+
 export const LOOKUP_MCP_TOOLS: McpToolDef[] = [
   {
     name: "parse_indicators",
@@ -62,7 +66,7 @@ export const LOOKUP_MCP_TOOLS: McpToolDef[] = [
         },
         limit: {
           type: "number",
-          description: `Max indicators to return (default 50, hard cap ${BULK_LOOKUP_MAX_SIZE})`,
+          description: `Max indicators to return (default ${BULK_LOOKUP_MAX_SIZE}, hard cap ${BULK_LOOKUP_MAX_SIZE})`,
         },
       },
       required: ["text"],
@@ -96,7 +100,7 @@ export const LOOKUP_MCP_TOOLS: McpToolDef[] = [
   {
     name: "bulk_lookup_indicators",
     description:
-      "Triage many IOCs from an alert in one call — enrich, score, and return ranked verdicts (highest score first). Accepts a values array or free-text paste. Counts one lookup per new unique indicator (max 50).",
+      "Triage up to 100 IOCs in one call — enrich, score, and return ranked verdicts (highest score first). Accepts a values array, alert paste, or a CSV/list. Results are not saved (no history). Counts one lookup per unique indicator. Pass exportFormat on this call if you need markdown/CSV/STIX — session ids cannot be fetched later.",
     inputSchema: {
       type: "object",
       properties: {
@@ -108,7 +112,7 @@ export const LOOKUP_MCP_TOOLS: McpToolDef[] = [
         text: {
           type: "string",
           description:
-            "Optional alert paste — defanged and extracted when values is omitted",
+            "Alert paste or a CSV/list (.txt/.csv/.tsv contents) — defanged and extracted when values is omitted",
         },
         exportFormat: {
           type: "string",
@@ -186,7 +190,7 @@ export const LOOKUP_MCP_TOOLS: McpToolDef[] = [
   {
     name: "export_bulk_lookup",
     description:
-      "Copy-as export for a prior bulk triage — pass sessionIds from bulk_lookup_indicators. Formats: markdown, CSV, or STIX 2.1 bundle. Does not bill usage.",
+      "Copy-as export for stored Lookup sessions. Bulk list results are not saved — pass exportFormat on bulk_lookup_indicators instead. Formats: markdown, CSV, or STIX 2.1 bundle. Does not bill usage.",
     inputSchema: {
       type: "object",
       properties: {
@@ -237,38 +241,7 @@ function textResult(payload: unknown, isError = false) {
 }
 
 function parseExportFormat(value: unknown): LookupExportFormat {
-  if (typeof value === "string" && EXPORT_FORMATS.includes(value as LookupExportFormat)) {
-    return value as LookupExportFormat;
-  }
-  return "markdown";
-}
-
-function compactBulkRows(rows: IdeBulkLookupRow[]) {
-  return rows.map((row, index) => ({
-    rank: index + 1,
-    line: row.line,
-    value: row.normalizedValue ?? row.value,
-    type: row.indicatorType ?? null,
-    sessionId: row.sessionId ?? null,
-    score: row.verdictChip ? Math.round(row.verdictChip.score) : null,
-    severity: row.verdictChip?.severity ?? null,
-    activityClass: row.inferredActivityClass ?? null,
-    headline: row.headline ?? null,
-    error: row.error ?? null,
-  }));
-}
-
-function resolveBulkInputValues(args: Record<string, unknown>): string[] {
-  if (Array.isArray(args.values)) {
-    return args.values
-      .filter((v): v is string => typeof v === "string")
-      .map((v) => v.trim())
-      .filter(Boolean);
-  }
-  if (typeof args.text === "string" && args.text.trim()) {
-    return extractIocsFromText(args.text, BULK_LOOKUP_MAX_SIZE).map((ioc) => ioc.value);
-  }
-  return [];
+  return parseLookupExportFormat(value) ?? "markdown";
 }
 
 export async function callLookupMcpTool(
@@ -307,32 +280,24 @@ export async function callLookupMcpTool(
         return textResult(toLookupMcpSession(session));
       }
       case "bulk_lookup_indicators": {
-        const values = resolveBulkInputValues(args);
-        if (values.length === 0) {
-          return textResult(
-            { error: "Provide values[] or text with at least one indicator" },
-            true
-          );
+        const resolved = resolveBulkLookupValues(args);
+        if (!resolved.ok) {
+          return textResult({ error: resolved.error }, true);
         }
-        const { results, summary } = await performBulkLookup(actor, values);
-        const ranked = rankBulkLookupForTriage(results);
         const exportFormat =
-          typeof args.exportFormat === "string" ? parseExportFormat(args.exportFormat) : null;
-        return textResult({
-          summary,
-          ranked: compactBulkRows(ranked),
-          ...(exportFormat
-            ? {
-                exportFormat,
-                export: formatBulkLookupExport(ranked, exportFormat),
-              }
-            : {}),
-        });
+          typeof args.exportFormat === "string"
+            ? parseLookupExportFormat(args.exportFormat)
+            : null;
+        const payload = await runRemoteBulkLookup(actor, resolved.values, exportFormat);
+        return textResult(payload);
       }
       case "get_lookup_session": {
         const sessionId =
           typeof args.sessionId === "string" ? args.sessionId.trim() : "";
         if (!sessionId) return textResult({ error: "sessionId is required" }, true);
+        if (isEphemeralLookupSessionId(sessionId)) {
+          return textResult({ error: BULK_NOT_SAVED_ERROR }, true);
+        }
         const session = await performGetLookupSession(actor, sessionId);
         if (!session) return textResult({ error: "Lookup session not found" }, true);
         return textResult(toLookupMcpSession(session));
@@ -357,6 +322,9 @@ export async function callLookupMcpTool(
         const sessionId =
           typeof args.sessionId === "string" ? args.sessionId.trim() : "";
         if (!sessionId) return textResult({ error: "sessionId is required" }, true);
+        if (isEphemeralLookupSessionId(sessionId)) {
+          return textResult({ error: BULK_NOT_SAVED_ERROR }, true);
+        }
         const tlp =
           typeof args.tlp === "string" && SENSITIVITIES.includes(args.tlp as Sensitivity)
             ? (args.tlp as Sensitivity)
@@ -373,6 +341,9 @@ export async function callLookupMcpTool(
         const sessionId =
           typeof args.sessionId === "string" ? args.sessionId.trim() : "";
         if (!sessionId) return textResult({ error: "sessionId is required" }, true);
+        if (isEphemeralLookupSessionId(sessionId)) {
+          return textResult({ error: BULK_NOT_SAVED_ERROR }, true);
+        }
         const format = parseExportFormat(args.format);
         const session = await performGetLookupSession(actor, sessionId);
         if (!session) return textResult({ error: "Lookup session not found" }, true);
@@ -387,12 +358,31 @@ export async function callLookupMcpTool(
         if (!Array.isArray(args.sessionIds) || args.sessionIds.length === 0) {
           return textResult({ error: "sessionIds is required" }, true);
         }
+        const sessionIds = args.sessionIds.filter(
+          (id): id is string => typeof id === "string" && Boolean(id.trim())
+        );
+        if (
+          sessionIds.length > 0 &&
+          sessionIds.every((id) => isEphemeralLookupSessionId(id.trim()))
+        ) {
+          return textResult({ error: BULK_NOT_SAVED_ERROR }, true);
+        }
         const format = parseExportFormat(args.format);
         const rows: IdeBulkLookupRow[] = [];
         let line = 1;
         for (const rawId of args.sessionIds) {
           if (typeof rawId !== "string" || !rawId.trim()) continue;
-          const session = await performGetLookupSession(actor, rawId.trim());
+          const sessionId = rawId.trim();
+          if (isEphemeralLookupSessionId(sessionId)) {
+            rows.push({
+              line,
+              value: sessionId,
+              error: "Bulk lookup results are not saved",
+            });
+            line += 1;
+            continue;
+          }
+          const session = await performGetLookupSession(actor, sessionId);
           if (!session) {
             rows.push({
               line,

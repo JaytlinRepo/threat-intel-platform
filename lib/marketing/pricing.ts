@@ -85,7 +85,7 @@ function lookupFeatures(plan: IdePlan): PublicPlanFeature[] {
         : "No manual source refreshes",
   });
   if (limits.bulkLookup) {
-    features.push({ label: "Bulk paste" });
+    features.push({ label: "Bulk lookup (100) + list upload" });
   }
   features.push({
     label:

@@ -39,7 +39,7 @@ export function lookupProposedActionsFromExtractedIocs(
           ? `Create a collection from ${iocs.length} indicators`
           : `Look up ${iocs.length} indicator${iocs.length === 1 ? "" : "s"}`,
       ...(iocs.length >= 3
-        ? { detail: "Runs a bulk lookup and saves them under Collections (Pro/Max)" }
+        ? { detail: "Runs a bulk lookup of up to 100 indicators (Analyst plan). Results are not saved." }
         : {}),
       payload: { value: iocs.map((i) => i.value).join(", ") },
     });

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ReleaseInline } from "@/components/docs/release-inline";
 import type { ReleaseChapter } from "@/lib/docs/release-chapters";
@@ -5,6 +6,7 @@ import {
   docsReleasePath,
   formatReleaseDate,
   type DocsRelease,
+  type DocsReleaseImage,
   type DocsReleaseSection,
 } from "@/lib/docs/releases";
 import { cn } from "@/lib/utils";
@@ -92,6 +94,11 @@ function ReleaseSection({
 }) {
   const isInstruction = section.kind === "instruction";
   const Heading = permalink ? "h4" : "h2";
+  const paragraphs = (section.body ?? "")
+    .split(/\n\n+/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+  const items = section.items ?? [];
   return (
     <section id={chapterId} className={cn(chapterId && "scroll-mt-3", "space-y-2")}>
       <p className="text-[12px] uppercase tracking-[0.18em] text-foreground/55">
@@ -100,29 +107,32 @@ function ReleaseSection({
       <Heading className="text-[17px] font-medium tracking-tight text-foreground">
         {section.title}
       </Heading>
-      {section.body ? (
-        <p className="text-[14px] leading-relaxed text-foreground/75">
-          <ReleaseInline text={section.body} />
+      {paragraphs.map((paragraph) => (
+        <p
+          key={paragraph}
+          className="text-[14px] leading-relaxed text-foreground/80"
+        >
+          <ReleaseInline text={paragraph} />
         </p>
-      ) : null}
-      {isInstruction ? (
+      ))}
+      {items.length === 0 ? null : isInstruction ? (
         <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-foreground/75 marker:text-blue-600 dark:marker:text-blue-400">
-          {section.items.map((item) => (
+          {items.map((item) => (
             <li key={item}>
               <ReleaseInline text={item} />
             </li>
           ))}
         </ol>
-      ) : section.items.length === 1 ? (
-        <p className="text-[14px] leading-relaxed text-foreground/75">
-          <ReleaseInline text={section.items[0]!} />
+      ) : items.length === 1 ? (
+        <p className="text-[14px] leading-relaxed text-foreground/80">
+          <ReleaseInline text={items[0]!} />
         </p>
       ) : (
         <ul className="space-y-2">
-          {section.items.map((item) => (
+          {items.map((item) => (
             <li
               key={item}
-              className="flex gap-2 text-[14px] leading-relaxed text-foreground/75"
+              className="flex gap-2 text-[14px] leading-relaxed text-foreground/80"
             >
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-primary/45" />
               <span>
@@ -132,7 +142,26 @@ function ReleaseSection({
           ))}
         </ul>
       )}
+      {section.image ? <ReleaseFigure image={section.image} /> : null}
     </section>
+  );
+}
+
+function ReleaseFigure({ image }: { image: DocsReleaseImage }) {
+  return (
+    <figure className="mt-3 overflow-hidden rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent">
+      <Image
+        src={image.src}
+        alt={image.alt}
+        width={1280}
+        height={720}
+        className="mx-auto h-auto max-h-[22rem] w-auto max-w-full sm:max-h-[28rem]"
+        sizes="(max-width: 1024px) 100vw, 960px"
+      />
+      <figcaption className="border-t border-foreground/10 px-4 py-3 text-[13px] text-foreground/65">
+        {image.caption}
+      </figcaption>
+    </figure>
   );
 }
 

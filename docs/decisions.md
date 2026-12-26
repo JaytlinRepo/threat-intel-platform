@@ -1196,3 +1196,13 @@ Seats no longer multiply price or included lookups. Ops enrollment still stores 
 **Why:** Sign-in used to swallow every non-Lookup callback, and the Lookup shell had no way back to the marketing site. That trapped people inside Lookup after they logged in to write a blog post or just to look around.
 
 **Discipline test:** `resolvePostLoginPath("/news/blog/new", "analyst_ide")` is `/news/blog/new`. `resolvePostLoginPath("/home", "analyst_ide")` is still `/lookup`. Enterprise UI prefixes stay closed unless the enterprise flag or demo persona allows them.
+
+---
+
+## 52 · Lookup bulk is MCP + HTTP, not saved (2026-12-26)
+
+**The call:** The 100-indicator bulk path (web Upload list) is the same ops on remote MCP (`bulk_lookup_indicators`) and `POST /api/lookup/bulk`. Same Analyst token, same quota, same `persist: false`. Enterprise `/api/v1` inventory and OEM batches stay a separate product.
+
+**Why:** Decision 18 deferred a Lookup REST catalog. Decision 23 made MCP the canonical remote interface. Scripts that are not MCP clients still need the list path without storing those indicators. A single bulk route on the existing personal token is the smallest HTTP surface that matches the web contract.
+
+**Discipline test:** Bulk MCP/HTTP responses include `persisted: false`. `get_lookup_session` / `export_bulk_lookup` refuse ephemeral session ids. Input accepts `values[]`, alert paste, or CSV/list. Cap remains `BULK_LOOKUP_MAX_SIZE` (100).

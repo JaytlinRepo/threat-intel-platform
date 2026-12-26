@@ -33,8 +33,11 @@ describe("docs search index", () => {
 
   it("indexes lookup MCP topics", () => {
     expect(INDEX.some((e) => e.id === "mcp-overview")).toBe(true);
+    expect(INDEX.some((e) => e.id === "mcp-http-bulk")).toBe(true);
     const results = searchDocs(INDEX, "lookup_indicator");
     expect(results.some((r) => r.href.startsWith("/docs/mcp"))).toBe(true);
+    const bulk = searchDocs(INDEX, "/api/lookup/bulk");
+    expect(bulk.some((r) => r.href === "/docs/mcp#mcp-http-bulk")).toBe(true);
   });
 
   it("indexes Skills topics", () => {
@@ -48,8 +51,8 @@ describe("docs search index", () => {
     expect(INDEX.some((e) => e.id === "releases-index")).toBe(true);
     const results = searchDocs(INDEX, "changelog");
     expect(results.some((r) => r.href.startsWith("/docs/releases"))).toBe(true);
-    const note = INDEX.find((e) => e.id === "release-2026-12-24-1-5-blog-on-this-page");
-    expect(note?.href).toBe("/docs/releases/2026-12-24-1-5-blog-on-this-page");
+    const note = INDEX.find((e) => e.id === "release-2026-12-24-1-3-blog-on-this-page");
+    expect(note?.href).toBe("/docs/releases/2026-12-24-1-3-blog-on-this-page");
   });
 
   it("indexes the News hub", () => {

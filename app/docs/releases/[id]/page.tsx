@@ -5,7 +5,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import {
   docsReleasePath,
   getDocsRelease,
-  listDocsReleases,
+  listDocsReleaseParamIds,
 } from "@/lib/docs/releases";
 import { LOOKUP_PRODUCT_NAME } from "@/lib/lookup-product";
 import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata";
@@ -13,7 +13,7 @@ import { publicPageShareMetadata, shareMetadataBase } from "@/lib/share/metadata
 type ReleaseParams = { id: string };
 
 export function generateStaticParams(): ReleaseParams[] {
-  return listDocsReleases().map((release) => ({ id: release.id }));
+  return listDocsReleaseParamIds().map((id) => ({ id }));
 }
 
 export function generateMetadata({

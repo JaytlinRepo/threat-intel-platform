@@ -412,7 +412,7 @@ export function LookupWorkspace() {
               })}
               {collectionLines.length === 0 && (
                 <li className="px-2 py-1.5 text-[12px] leading-snug text-foreground/50">
-                  Bulk lookups you run are saved here.
+                  Bulk lists stay in this tab until you close it.
                 </li>
               )}
             </ul>
