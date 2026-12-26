@@ -3,8 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, Moon, Sun } from "lucide-react";
 import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { useTheme } from "@/components/shell/theme-provider";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { buildLookupLoginUrl } from "@/lib/lookup-product";
 import { cn } from "@/lib/utils";
 
@@ -13,9 +22,11 @@ const SCROLL_FLOAT_THRESHOLD_PX = 24;
 export function LandingNav() {
   const pathname = usePathname();
   const [isFloating, setIsFloating] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const isDocs = pathname === "/docs" || pathname.startsWith("/docs/");
   const isNews = pathname === "/news" || pathname.startsWith("/news/");
   const isContact = pathname === "/contact" || pathname.startsWith("/contact/");
+  const signInHref = buildLookupLoginUrl();
 
   useEffect(() => {
     const updateFloating = () => {
@@ -26,6 +37,10 @@ export function LandingNav() {
     return () => window.removeEventListener("scroll", updateFloating);
   }, []);
 
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
   return (
     <header
       className={cn(
@@ -35,13 +50,13 @@ export function LandingNav() {
     >
       <div
         className={cn(
-          "flex h-[72px] w-full items-center gap-6 px-6 transition-[border-radius,box-shadow,border-color,background-color] duration-300 ease-out md:px-10",
+          "flex h-[72px] w-full items-center gap-3 px-4 transition-[border-radius,box-shadow,border-color,background-color] duration-300 ease-out sm:gap-6 sm:px-6 md:px-10",
           isFloating
             ? "rounded-2xl border border-foreground/12 bg-background shadow-[0_12px_40px_-16px_rgba(0,0,0,0.45)]"
             : "rounded-none border-b border-foreground/10 bg-background shadow-none"
         )}
       >
-        <BrandMarkLink href="/" />
+        <BrandMarkLink href="/" className="max-[379px]:[&>span]:hidden" />
         <nav className="ml-auto hidden items-center gap-9 text-[15px] text-foreground/75 md:flex">
           <NavItem label="Threat Intel" href="/#threat-intel" />
           <Link
@@ -89,20 +104,123 @@ export function LandingNav() {
           Contact
         </Link>
         <Link
-          href={buildLookupLoginUrl()}
+          href={signInHref}
           className="hidden items-center text-[15px] font-medium text-foreground/75 transition-colors hover:text-foreground md:inline-flex"
         >
           Sign In
         </Link>
         <a
           href="/#demo"
-          className="inline-flex items-center gap-2 rounded-full border border-foreground/35 bg-transparent px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/70"
+          className="ml-auto inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-foreground/35 bg-transparent px-3 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/70 sm:px-4 md:ml-0"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
           Get Demo
         </a>
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="Menu"
+              aria-expanded={menuOpen}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground md:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="w-64 max-h-[min(85vh,32rem)] overflow-y-auto"
+          >
+            <DropdownMenuItem asChild>
+              <a
+                href="/#threat-intel"
+                className="flex items-center text-[15px] text-foreground/85"
+              >
+                Threat Intel
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href="/pricing"
+                className="flex items-center text-[15px] text-foreground/85"
+              >
+                Pricing
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href="/docs"
+                className={cn(
+                  "flex items-center text-[15px]",
+                  isDocs ? "font-semibold text-foreground" : "text-foreground/85"
+                )}
+                aria-current={isDocs ? "page" : undefined}
+              >
+                Documentation
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href="/news"
+                className={cn(
+                  "flex items-center text-[15px]",
+                  isNews ? "font-semibold text-foreground" : "text-foreground/85"
+                )}
+                aria-current={isNews ? "page" : undefined}
+              >
+                News
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href="/contact"
+                className={cn(
+                  "flex items-center text-[15px]",
+                  isContact
+                    ? "font-semibold text-foreground"
+                    : "text-foreground/85"
+                )}
+                aria-current={isContact ? "page" : undefined}
+              >
+                Contact
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href={signInHref}
+                className="flex items-center text-[15px] text-foreground/85"
+              >
+                Sign In
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <ThemeMenuRow />
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
+  );
+}
+
+function ThemeMenuRow() {
+  const { theme, toggleTheme } = useTheme();
+  const nextLabel = theme === "light" ? "Switch to dark mode" : "Switch to light mode";
+
+  return (
+    <DropdownMenuItem
+      onSelect={(event) => {
+        event.preventDefault();
+        toggleTheme();
+      }}
+      className="flex items-center justify-between text-[15px] text-foreground/85"
+      title={nextLabel}
+    >
+      Theme
+      <span className="relative inline-flex h-4 w-4" aria-hidden>
+        <Moon className="absolute inset-0 h-4 w-4 opacity-100 dark:opacity-0" />
+        <Sun className="absolute inset-0 h-4 w-4 opacity-0 dark:opacity-100" />
+      </span>
+    </DropdownMenuItem>
   );
 }
 
