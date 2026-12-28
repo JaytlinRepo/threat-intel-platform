@@ -6,6 +6,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { prisma } from "@/lib/db/client";
 import { getDb } from "@/lib/db/transaction-context";
 import {
+  withAuthLookupContext,
   withAuthPhoneContext,
 } from "@/lib/db/tenant-context";
 import {
@@ -254,10 +255,12 @@ export async function completePasswordResetByEmailToken(
   const reset = await getPasswordResetByEmailToken(emailToken);
   if (!reset) throw new Error("Invalid or expired reset link");
 
-  const user = await prisma.user.findFirst({
-    where: { id: reset.userId },
-    select: { id: true, tenantId: true, email: true },
-  });
+  const user = await withAuthLookupContext(reset.userId, () =>
+    getDb().user.findFirst({
+      where: { id: reset.userId },
+      select: { id: true, tenantId: true, email: true },
+    })
+  );
   if (!user) throw new Error("Account not found");
 
   await completeReset(reset, user.tenantId, password, confirmPassword);
@@ -299,10 +302,12 @@ export async function completePasswordResetByPhoneCode(
     throw new Error("Invalid or expired verification code");
   }
 
-  const user = await prisma.user.findFirst({
-    where: { id: reset.userId },
-    select: { id: true, tenantId: true, email: true },
-  });
+  const user = await withAuthLookupContext(reset.userId, () =>
+    getDb().user.findFirst({
+      where: { id: reset.userId },
+      select: { id: true, tenantId: true, email: true },
+    })
+  );
   if (!user) throw new Error("Account not found");
 
   await completeReset(reset, user.tenantId, password, confirmPassword);
@@ -313,10 +318,12 @@ export async function resendPasswordResetEmail(publicToken: string): Promise<{ d
   const reset = await getPasswordResetByPublicToken(publicToken);
   if (!reset) throw new Error("Reset request not found or expired");
 
-  const user = await prisma.user.findFirst({
-    where: { id: reset.userId },
-    select: { email: true, fullName: true, tenantId: true },
-  });
+  const user = await withAuthLookupContext(reset.userId, () =>
+    getDb().user.findFirst({
+      where: { id: reset.userId },
+      select: { email: true, fullName: true, tenantId: true },
+    })
+  );
   if (!user) throw new Error("Account not found");
 
   const emailToken = generateVerificationToken();
@@ -348,10 +355,12 @@ export async function resendPasswordResetPhone(publicToken: string): Promise<{ d
   const reset = await getPasswordResetByPublicToken(publicToken);
   if (!reset) throw new Error("Reset request not found or expired");
 
-  const user = await prisma.user.findFirst({
-    where: { id: reset.userId },
-    select: { phone: true },
-  });
+  const user = await withAuthLookupContext(reset.userId, () =>
+    getDb().user.findFirst({
+      where: { id: reset.userId },
+      select: { phone: true },
+    })
+  );
   if (!user?.phone) throw new Error("No phone number on file for this account");
 
   const code = generatePhoneOtp();
