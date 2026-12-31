@@ -262,7 +262,7 @@ function surfaceSuggestions(context: AgentPageContext): AgentContextSuggestion[]
       return [{ id: "patterns", label: "Patterns this week", prompt: "patterns this week" }];
     }
     if (context.dashboardView === "trends") {
-      return [{ id: "trends", label: "30-day trends", prompt: "show 90 day trends" }];
+      return [{ id: "trends", label: "30-day trends", prompt: "show 30 day trends" }];
     }
     return [
       {

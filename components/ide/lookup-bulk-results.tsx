@@ -91,14 +91,22 @@ export function LookupBulkResults({
   useEffect(() => {
     const initial = firstBulkLookupRowWithSession(results);
     if (initial) {
-      setSelectedLine(initial.line);
-      setMobileShowsDetail(false);
+      // Only (re)initialize when the current selection no longer points at a
+      // real row — preserve the analyst's pick across same-collection updates
+      // (streaming resolution, add-to-collection), which replace the `results`
+      // identity while keeping their chosen row present.
+      const currentStillValid =
+        selectedLine != null && results.some((row) => row.line === selectedLine);
+      if (!currentStillValid) {
+        setSelectedLine(initial.line);
+        setMobileShowsDetail(false);
+      }
       return;
     }
     if (results.length > 0) {
       setSelectedLine((current) => current ?? results[0]!.line);
     }
-  }, [results]);
+  }, [results, selectedLine]);
 
   useEffect(() => {
     if (!selectedRow) {
